@@ -1,0 +1,3 @@
+# Registration flow foundation
+
+Guest diary remains available. Proposed screens: welcome, optional email sign-in, code verification, optional nickname, Today. Email and code input validation is advisory only; provider verification is authoritative. Six ASCII digits is the proposed default, configurable to match provider settings. No real email sending, account creation, session storage or network calls implemented. Never persist verification codes. Before connecting a provider, define account isolation on shared devices, secure session storage, deletion, abuse limits, recovery and non-enumerating errors. Use synthetic accounts for tests. No health records are uploaded. Authentication UI must not imply a successful sign-in without provider confirmation.

@@ -20,3 +20,6 @@
 
 ## Brand protections
 Only change the mascot, wordmark, overall style or primary palette after explicit design review.
+
+## Shared design system
+Use `assets/brand/tokens.json` as the canonical palette and `Sources/EatingKatCore/BrandPalette.swift` for Swift consumers. Use cream surfaces, ink text, blush accents, rose decoration and white cards. Rose and blush are not default text colors. Use dark semantic warning/error colors and text labels; never rely on color alone. Future SwiftUI views must consume shared tokens rather than inventing colors. The original PNG must be uploaded unchanged before embedding it in README.

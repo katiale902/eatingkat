@@ -1,5 +1,9 @@
 # Eating Kat
 
+> Approved master logo: `assets/brand/eating-kat-master.png` (binary upload pending).
+
+[Project progress](progress/STATUS.md) · [Brand guidelines](docs/BRAND.md) · [Design tokens](assets/brand/tokens.json)
+
 **Eat. Notice. Understand.**
 
 Eating Kat is a privacy-first iOS food and symptom companion. Photograph a meal, confirm its ingredients, record what happens afterward, and explore patterns over time. The product is a personal diary and observational tool, **not a diagnostic device**.

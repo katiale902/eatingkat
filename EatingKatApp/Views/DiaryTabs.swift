@@ -9,6 +9,7 @@ struct DiaryTabs: View {
         case meals
         case symptoms
         case nutrition
+        case insights
     }
 
     let store: LocalStore
@@ -46,6 +47,12 @@ struct DiaryTabs: View {
             }
             .tabItem { Label("Nutrition", systemImage: "leaf") }
             .tag(Tab.nutrition)
+
+            screen("Insights") {
+                MealSymptomInsights(store: store)
+            }
+            .tabItem { Label("Insights", systemImage: "chart.bar.xaxis") }
+            .tag(Tab.insights)
         }
         .tint(EatingKatTheme.accentText)
         .sheet(isPresented: $isLoggingMeal) {
@@ -299,6 +306,40 @@ private struct SymptomEntryForm: View {
             .alert("Could not save symptom", isPresented: $failed) {
                 Button("OK", role: .cancel) {}
             }
+        }
+    }
+}
+
+
+private struct MealSymptomInsights: View {
+    let store: LocalStore
+    var body: some View {
+        DiaryCard {
+            Text("Meals before symptoms")
+        } content: {
+            Text("Recorded meals in the 24 hours before each reported symptom. Timing alone does not identify a trigger.")
+                .font(.footnote)
+            if store.symptoms.isEmpty {
+                Text("Log a symptom to see its preceding meals.")
+            }
+            ForEach(store.symptoms) { symptom in
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(symptom.symptomName).fontWeight(.semibold)
+                    Text(symptom.startedAt, format: .dateTime.month().day().hour().minute())
+                    let preceding = SymptomTimeline.precedingMeals(for: symptom, meals: store.meals)
+                    if preceding.isEmpty {
+                        Text("No meals recorded in this interval.").font(.footnote)
+                    }
+                    ForEach(preceding) { meal in
+                        Text(meal.consumedAt, format: .dateTime.month().day().hour().minute())
+                            .font(.subheadline)
+                        Text(meal.ingredients.map(\.name).joined(separator: " · "))
+                    }
+                }
+                Divider()
+            }
+            Text("Unrecorded meals and symptoms are unknown. Do not deliberately eat a suspected trigger to test this diary.")
+                .font(.footnote)
         }
     }
 }

@@ -5,3 +5,15 @@ Support explicit locale selection en-US, ro-RO, ru-RU independent of interface l
 
 ## Recognition evaluation
 Methodology references: https://github.com/agebold/vlm-food-recognition-eval ; https://github.com/LefterisKotsonis/Food_Recognition_Using_Deep_Learning-Kaggle_Competition_Project- ; https://github.com/BiDAlab/AI4Food-NutritionDB . No external code, data or weights imported. Exact normalized label precision, recall and F1 are implemented for synthetic fixtures. Undefined denominators remain undefined. Evaluate abstention separately, report coverage, per-class errors, mixed meals, cuisines, lighting, non-food images and device latency. Annotate visible foods independently of hidden recipe ingredients; never infer allergy safety. Use licensed held-out images and a frozen label taxonomy, separate threshold tuning from final testing, report sample counts and uncertainty. No real model accuracy has been measured. Dataset and model licensing remain open.
+
+## Voice recognition library review (2026-12-08)
+
+GitHub repository search for "voice recognition" ranked many tools for browser transcription, speaker identity, and non-iOS frameworks. These are not interchangeable with meal dictation.
+
+- [moonshine-ai/moonshine](https://github.com/moonshine-ai/moonshine): on-device iOS transcription research reference. Its documented speech-to-text language list includes English but currently omits Romanian and Russian. Some legacy model artifacts carry special non-commercial terms; do not import SDK/models without a full security and license review.
+- [QwenAudio/SenseVoice](https://github.com/QwenAudio/SenseVoice): released SenseVoiceSmall checkpoint supports Mandarin, Cantonese, English, Japanese and Korean, **not** the required Romanian/Russian pair. Research claims about 50+ languages do not establish available checkpoint support.
+- [react-native-voice/voice](https://github.com/react-native-voice/voice): archived and targets React Native rather than Eating Kat's SwiftUI implementation.
+- [TalAter/annyang](https://github.com/TalAter/annyang): web speech commands, not a native iPhone offline transcription engine.
+- [synesthesiam/voice2json](https://github.com/synesthesiam/voice2json): archived, Linux-focused command and intent recognition.
+
+Decision: prioritize Apple's Speech framework and explicitly probe requested locale support and on-device capability on the actual iPhone; supportedLocales alone does not imply offline support. **No automatic cloud fallback.** Manual editing and entry remain available for unsupported locales. Evaluate Romanian diacritics and colloquial foods, Russian food vocabulary, code switching, punctuation, long pauses, speech permission denial, and model availability on iOS 17+ before release. App cannot honestly claim fully offline recognition for all three languages without device evidence. This document does not install any dependency or add microphone support.

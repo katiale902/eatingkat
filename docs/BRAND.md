@@ -16,10 +16,10 @@
 - Rose: `#F7798B`
 - White: `#FFFFFF`
 
-**Important:** The approved illustration is the canonical visual reference. It has not been committed to GitHub in this foundation PR. Do not substitute a newly generated cat or claim a newly drawn vector is identical. Await transfer of the exact approved asset.
+**Important:** The approved illustration is the canonical visual reference. The original approved PNG is stored at `assets/brand/eating-kat-master.png`. Use that file for the README and prototype.
 
 ## Brand protections
 Only change the mascot, wordmark, overall style or primary palette after explicit design review.
 
 ## Shared design system
-Use `assets/brand/tokens.json` as the canonical palette and `Sources/EatingKatCore/BrandPalette.swift` for Swift consumers. Use cream surfaces, ink text, blush accents, rose decoration and white cards. Rose and blush are not default text colors. Use dark semantic warning/error colors and text labels; never rely on color alone. Future SwiftUI views must consume shared tokens rather than inventing colors. The original PNG must be uploaded unchanged before embedding it in README.
+Use `assets/brand/tokens.json` as the canonical palette and `Sources/EatingKatCore/BrandPalette.swift` for Swift consumers. Use cream surfaces, ink text, blush accents, rose decoration and white cards. Rose and blush are not default text colors. Use dark semantic warning/error colors and text labels; never rely on color alone. SwiftUI views can use `EatingKatTheme` from the `EatingKatUI` library.

@@ -1,14 +1,42 @@
 # Eating Kat
 
-> Approved master logo: `assets/brand/eating-kat-master.png` (binary upload pending).
+<img src="assets/brand/eating-kat-master.png" width="288" alt="Approved Eating Kat tuxedo-cat logo with cherry blossoms">
 
-[Project progress](progress/STATUS.md) · [Brand guidelines](docs/BRAND.md) · [Design tokens](assets/brand/tokens.json)
+[Project progress](progress/STATUS.md) · [Prototype review](progress/REVIEW.md) · [Brand guidelines](docs/BRAND.md) · [Design tokens](assets/brand/tokens.json)
 
 **Eat. Notice. Understand.**
 
 Eating Kat is a privacy-first iOS food and symptom companion. Photograph a meal, confirm its ingredients, record what happens afterward, and explore patterns over time. The product is a personal diary and observational tool, **not a diagnostic device**.
 
-> Status: Foundation under development. No app release, camera model, nutritional diagnosis, or real health-data integration exists yet.
+> Status: The foundation branch contains a SwiftUI component library and a synthetic browser prototype for design review. Native app screens, camera capture, and local persistence are planned.
+
+## Review the browser prototype
+
+With a copy of the repository, open [prototype/index.html](prototype/index.html) in a modern browser or run `python3 -m http.server 8000 --bind 127.0.0.1` from the repository root and visit `http://127.0.0.1:8000/prototype/`. GitHub displays the source file.
+
+1. Open **Today** and select **Log meal**. Choose a sample day and time, give the meal a name, and confirm at least one ingredient.
+2. Open **Meals** to filter or edit entries. Open **Symptoms** to log a symptom with severity and duration, or record a symptom-free check-in.
+3. Open **Nutrition** and **Insights** to change the day or time window. Use **Reset sample diary** to restore the fixtures.
+
+Entries stay in memory and reset on reload. Use fictional entries. The prototype has zero external dependencies, no data upload and no persistent browser storage.
+
+## SwiftUI UI kit
+
+Import `EatingKatUI` in an Apple-platform target. The package wraps the shared `BrandPalette` in `EatingKatTheme` and provides `DiaryCard`, `DiaryButtonStyle`, and `DiaryNotice`.
+
+```swift
+import EatingKatUI
+import SwiftUI
+
+DiaryCard {
+    Text("Meals")
+} content: {
+    Button("Log meal", action: openMealSheet)
+        .buttonStyle(DiaryButtonStyle())
+}
+```
+
+The browser components mirror the same token values and interaction patterns in HTML, CSS and JavaScript. See [review evidence and remaining checks](progress/REVIEW.md).
 
 ## Planned first release
 
@@ -29,6 +57,9 @@ Eating Kat is a privacy-first iOS food and symptom companion. Photograph a meal,
 
 ```text
 Sources/EatingKatCore/   Pure Swift domain models and observational summary
+Sources/EatingKatUI/     Reusable native SwiftUI components
+prototype/              Browser-only design review with synthetic fixtures
+assets/brand/           Approved master PNG and canonical tokens
 Tests/EatingKatCoreTests/ Synthetic unit tests only
 docs/                     Product, safety, branding and privacy decisions
 .github/workflows/        Portable Swift package CI
@@ -54,7 +85,8 @@ GitHub is our source of truth while a Mac is unavailable. GitHub Actions can run
 | Repository and product definition | Proposed in first foundation PR |
 | Domain models and synthetic unit tests | Proposed in first foundation PR |
 | GitHub CI | Configured; execution pending |
-| SwiftUI screens and local persistence | Not started |
+| UI kit and five-screen browser prototype | Available on the foundation branch for review |
+| SwiftUI app screens and local persistence | Planned |
 | Meal photography and recognition | Not started |
 | Nutrition composition integration | Not started |
 | Device tests and App Store preparation | Not started |
@@ -63,7 +95,7 @@ The percentages for future progress tracking will come from explicit milestone e
 
 ## Brand
 
-**Eating Kat** uses the approved Korean-inspired black-and-white tuxedo-cat mascot, blush pink accents, warm cream background, and playful rounded typography. Tagline: **Eat. Notice. Understand.** The canonical art was approved separately; do not recreate it from memory or substitute a new mascot. See [brand rules](docs/BRAND.md). Assets will be added only when the exact approved file can be transferred safely.
+**Eating Kat** uses the approved Korean-inspired black-and-white tuxedo-cat mascot, blush pink accents, warm cream background, and playful rounded typography. Tagline: **Eat. Notice. Understand.** The canonical art was approved separately; do not recreate it from memory or substitute a new mascot. The canonical PNG is included byte-for-byte. See [brand rules](docs/BRAND.md).
 
 ## License
 

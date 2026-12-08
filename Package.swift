@@ -5,10 +5,12 @@ let package = Package(
     name: "EatingKatCore",
     platforms: [.iOS(.v17), .macOS(.v13)],
     products: [
-        .library(name: "EatingKatCore", targets: ["EatingKatCore"])
+        .library(name: "EatingKatCore", targets: ["EatingKatCore"]),
+        .library(name: "EatingKatUI", targets: ["EatingKatUI"])
     ],
     targets: [
         .target(name: "EatingKatCore"),
+        .target(name: "EatingKatUI", dependencies: ["EatingKatCore"]),
         .testTarget(name: "EatingKatCoreTests", dependencies: ["EatingKatCore"])
     ]
 )

@@ -4,7 +4,7 @@
 
 `░░░░░░░░░░░░░░░░░░░░` **0/100 weighted points**
 
-This baseline represents the current **main** branch, which contains only the initial README and Swift .gitignore. Open pull requests do not count as completed work.
+This is the last published **main** score. The live workflow recalculates it from production milestone evidence on main.
 
 The score is refreshed automatically after the progress workflow lands on main and runs. See [milestone criteria](milestones.json) for the evidence rules.
 
@@ -20,3 +20,7 @@ The score is refreshed automatically after the progress workflow lands on main a
 | Validated nutrition estimations | 10% | Not complete |
 | Interpretive insights with uncertainty | 10% | Not complete |
 | iOS build, security and device readiness | 10% | Not complete |
+
+## Foundation branch review
+
+The UI kit and five-screen browser prototype are available for review. See [prototype review status and checks](REVIEW.md). The published production score is calculated separately.

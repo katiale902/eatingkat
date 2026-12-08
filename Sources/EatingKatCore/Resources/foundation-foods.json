@@ -1,0 +1,122 @@
+{
+  "releaseDate": "2026-10-29",
+  "foods": [
+    {
+      "id": 1105073,
+      "name": "Bananas, overripe, raw",
+      "nutrientsPer100Grams": {
+        "proteinGrams": 0.73,
+        "fiberGrams": 1.7,
+        "ironMilligrams": null
+      }
+    },
+    {
+      "id": 1105314,
+      "name": "Bananas, ripe and slightly ripe, raw",
+      "nutrientsPer100Grams": {
+        "proteinGrams": 0.74,
+        "fiberGrams": 1.7,
+        "ironMilligrams": 0.0
+      }
+    },
+    {
+      "id": 2346411,
+      "name": "Blueberries, raw",
+      "nutrientsPer100Grams": {
+        "proteinGrams": 0.703,
+        "fiberGrams": null,
+        "ironMilligrams": 0.34
+      }
+    },
+    {
+      "id": 747447,
+      "name": "Broccoli, raw",
+      "nutrientsPer100Grams": {
+        "proteinGrams": 2.57,
+        "fiberGrams": 2.4,
+        "ironMilligrams": 0.69
+      }
+    },
+    {
+      "id": 2258586,
+      "name": "Carrots, mature, raw",
+      "nutrientsPer100Grams": {
+        "proteinGrams": 0.941,
+        "fiberGrams": 3.1,
+        "ironMilligrams": 0.15
+      }
+    },
+    {
+      "id": 2644288,
+      "name": "Chickpeas (garbanzo beans, bengal gram), canned, sodium added, drained and rinsed",
+      "nutrientsPer100Grams": {
+        "proteinGrams": 7.02,
+        "fiberGrams": null,
+        "ironMilligrams": 1.04
+      }
+    },
+    {
+      "id": 2644282,
+      "name": "Chickpeas, (garbanzo beans, bengal gram), dry",
+      "nutrientsPer100Grams": {
+        "proteinGrams": 21.3,
+        "fiberGrams": null,
+        "ironMilligrams": 5.09
+      }
+    },
+    {
+      "id": 2346396,
+      "name": "Oats, whole grain, rolled, old fashioned",
+      "nutrientsPer100Grams": {
+        "proteinGrams": 13.5,
+        "fiberGrams": null,
+        "ironMilligrams": 4.34
+      }
+    },
+    {
+      "id": 2512380,
+      "name": "Rice, brown, long grain, unenriched, raw",
+      "nutrientsPer100Grams": {
+        "proteinGrams": 7.25,
+        "fiberGrams": 3.02,
+        "ironMilligrams": 1.24
+      }
+    },
+    {
+      "id": 1999632,
+      "name": "Spinach, baby",
+      "nutrientsPer100Grams": {
+        "proteinGrams": 2.85,
+        "fiberGrams": 1.56,
+        "ironMilligrams": 1.26
+      }
+    },
+    {
+      "id": 1999633,
+      "name": "Spinach, mature",
+      "nutrientsPer100Grams": {
+        "proteinGrams": 2.91,
+        "fiberGrams": 1.59,
+        "ironMilligrams": 1.05
+      }
+    },
+    {
+      "id": 330137,
+      "name": "Yogurt, Greek, plain, nonfat",
+      "nutrientsPer100Grams": {
+        "proteinGrams": 10.3,
+        "fiberGrams": null,
+        "ironMilligrams": 0.07
+      }
+    },
+    {
+      "id": 2259793,
+      "name": "Yogurt, plain, whole milk",
+      "nutrientsPer100Grams": {
+        "proteinGrams": 3.82,
+        "fiberGrams": null,
+        "ironMilligrams": 0.0
+      }
+    }
+  ]
+}

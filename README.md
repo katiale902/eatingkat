@@ -50,6 +50,7 @@ The browser components mirror the same token values and interaction patterns in 
 
 - **SwiftUI** for the native iOS interface, with **SwiftData** planned for on-device records.
 - **Pure Swift domain package** in `Sources/EatingKatCore`, so models and analysis can be built and tested without Xcode.
+- **Offline nutrition core** with a bundled USDA Foundation Foods catalog and per-meal estimates for protein, fiber, and iron. See [nutrition data and usage](docs/NUTRITION.md).
 - Camera/photo permissions, device encryption behavior, AI vendor selection, food composition source integration, and iOS app signing require separate implementation and review.
 - Cloud synchronization is out of scope for the first milestone. No backend and no user accounts are required to use the early prototype.
 
@@ -88,7 +89,7 @@ GitHub is our source of truth while a Mac is unavailable. GitHub Actions can run
 | UI kit and five-screen browser prototype | Available on the foundation branch for review |
 | SwiftUI app screens and local persistence | Planned |
 | Meal photography and recognition | Not started |
-| Nutrition composition integration | Not started |
+| Nutrition composition integration | USDA catalog and estimates in Swift core. Native UI integration planned. |
 | Device tests and App Store preparation | Not started |
 
 The percentages for future progress tracking will come from explicit milestone evidence, rather than arbitrary estimates.

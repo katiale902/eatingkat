@@ -21,7 +21,7 @@ People experiencing food-related discomfort may struggle to recall the exact ing
 - No real health data, medical records, or secrets in GitHub; tests must use invented records.
 
 ## Future (not yet committed)
-Food databases, optional photo recognition, reminder preferences, consented exports, nutritional target customization, clinician reports and optional secure sync.
+Broader food catalog coverage, optional photo recognition, reminder preferences, consented exports, nutritional target customization, clinician reports and optional secure sync.
 
 ## Definition of done for a future user-facing build
 - Real iOS SwiftUI app compiles on an Apple-compatible runner.

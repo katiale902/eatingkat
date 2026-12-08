@@ -4,10 +4,12 @@ import Foundation
 public struct ConfirmedIngredient: Identifiable, Codable, Equatable, Sendable {
     public let id: UUID
     public var name: String
+    public var nutritionPortion: ConfirmedNutritionPortion?
 
-    public init(id: UUID = UUID(), name: String) {
+    public init(id: UUID = UUID(), name: String, nutritionPortion: ConfirmedNutritionPortion? = nil) {
         self.id = id
         self.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.nutritionPortion = nutritionPortion
     }
 }
 

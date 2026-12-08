@@ -1,0 +1,50 @@
+name: Project progress tracker
+
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ["Swift core tests"]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: "15 12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: eatingkat-progress-main
+  cancel-in-progress: false
+
+jobs:
+  update-progress:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout trusted main branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Generate main-branch milestone score
+        run: python3 scripts/progress.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROGRESS_REF: main
+      - name: Commit changed progress report only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- progress/STATUS.md; then
+            echo "Progress report already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add progress/STATUS.md
+          git commit -m "docs: update evidence-backed project progress"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin HEAD:main

@@ -1,0 +1,22 @@
+# Voice logging and recognition evaluation
+
+## Voice logging
+Support explicit locale selection en-US, ro-RO, ru-RU independent of interface language. Use Apple Speech and AVAudioEngine in a future native adapter. Check supported locales, availability and supportsOnDeviceRecognition at runtime; require on-device recognition. If unavailable, offer manual typing, never silently switch to network recognition. Request microphone and speech permissions only on user action, show recording state, stop on cancel/interruption/background, release audio resources. Do not retain audio. Preserve editable original-language text in the transient draft; persistence of transcript requires a separate privacy decision. User confirms individual foods and portions. No automatic translation, hidden ingredient inference or nutrition guesses. Test accents, mixed languages, permission denial, interruptions and unsupported locales on devices. Current implementation is a domain draft only, not microphone capture.
+
+## Recognition evaluation
+Methodology references: https://github.com/agebold/vlm-food-recognition-eval ; https://github.com/LefterisKotsonis/Food_Recognition_Using_Deep_Learning-Kaggle_Competition_Project- ; https://github.com/BiDAlab/AI4Food-NutritionDB . No external code, data or weights imported. Exact normalized label precision, recall and F1 are implemented for synthetic fixtures. Undefined denominators remain undefined. Evaluate abstention separately, report coverage, per-class errors, mixed meals, cuisines, lighting, non-food images and device latency. Annotate visible foods independently of hidden recipe ingredients; never infer allergy safety. Use licensed held-out images and a frozen label taxonomy, separate threshold tuning from final testing, report sample counts and uncertainty. No real model accuracy has been measured. Dataset and model licensing remain open.
+
+## Voice recognition library review (2026-12-08)
+
+GitHub repository search for "voice recognition" ranked many tools for browser transcription, speaker identity, and non-iOS frameworks. These are not interchangeable with meal dictation.
+
+- [moonshine-ai/moonshine](https://github.com/moonshine-ai/moonshine): on-device iOS transcription research reference. Its documented speech-to-text language list includes English but currently omits Romanian and Russian. Some legacy model artifacts carry special non-commercial terms; do not import SDK/models without a full security and license review.
+- [QwenAudio/SenseVoice](https://github.com/QwenAudio/SenseVoice): released SenseVoiceSmall checkpoint supports Mandarin, Cantonese, English, Japanese and Korean, **not** the required Romanian/Russian pair. Research claims about 50+ languages do not establish available checkpoint support.
+- [react-native-voice/voice](https://github.com/react-native-voice/voice): archived and targets React Native rather than Eating Kat's SwiftUI implementation.
+- [TalAter/annyang](https://github.com/TalAter/annyang): web speech commands, not a native iPhone offline transcription engine.
+- [synesthesiam/voice2json](https://github.com/synesthesiam/voice2json): archived, Linux-focused command and intent recognition.
+
+Decision: prioritize Apple's Speech framework and explicitly probe requested locale support and on-device capability on the actual iPhone; supportedLocales alone does not imply offline support. **No automatic cloud fallback.** Manual editing and entry remain available for unsupported locales. Evaluate Romanian diacritics and colloquial foods, Russian food vocabulary, code switching, punctuation, long pauses, speech permission denial, and model availability on iOS 17+ before release. App cannot honestly claim fully offline recognition for all three languages without device evidence. This document does not install any dependency or add microphone support.
+
+## MVP scope decision (2026-12-08)
+English (en-US) is the only launch voice locale. Romanian and Russian remain reserved future locales in the domain model; do not expose them as working recording options until implemented and verified. Prior multilingual requirements above describe the longer-term roadmap, not MVP release gates. English on-device availability, permissions, editable transcription, explicit food confirmation and manual fallback remain mandatory. Apple Speech remains the first implementation choice; no third-party SDK or cloud fallback approved.

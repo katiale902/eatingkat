@@ -2,9 +2,9 @@
 
 > Automatic snapshot from GitHub evidence. It measures completed deliverables, not medical validation or the percentage of engineering effort spent.
 
-## 45% complete
+## 25% complete
 
-`█████████░░░░░░░░░░░` **45/100 weighted points**
+`█████░░░░░░░░░░░░░░░` **25/100 weighted points**
 
 Source: `main`. Updated on every scheduled GitHub Actions run and when the main branch changes.
 
@@ -13,11 +13,11 @@ Source: `main`. Updated on every scheduled GitHub Actions run and when the main 
 | Product scope and safety boundaries | 10% | Completed |
 | Approved branding documented | 5% | Completed |
 | Domain models and synthetic tests | 10% | Completed |
-| Core automated test suite passing | 10% | Completed |
+| Core automated test suite passing | 10% | Pending successful CI |
 | SwiftUI meal and symptom diary | 15% | Not complete |
 | Private on-device persistence and deletion | 10% | Not complete |
 | Photo capture and confirmed ingredient review | 10% | Not complete |
-| Validated nutrition estimations | 10% | Completed |
+| Validated nutrition estimations | 10% | Pending successful CI |
 | Interpretive insights with uncertainty | 10% | Not complete |
 | iOS build, security and device readiness | 10% | Not complete |
 

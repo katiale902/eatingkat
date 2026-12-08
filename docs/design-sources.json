@@ -1,0 +1,27 @@
+[
+  {
+    "repository": "nextlevelbuilder/ui-ux-pro-max-skill",
+    "revision": "a3cceff753ff78e86908584bf1c36e4fbfb4365b",
+    "decision": "design guidance only"
+  },
+  {
+    "repository": "twostraws/SwiftUI-Agent-Skill",
+    "revision": "f2920b63995263f57b3e198674e89a602efba6d2",
+    "decision": "review guidance only"
+  },
+  {
+    "repository": "AvdLee/SwiftUI-Agent-Skill",
+    "revision": "62bd760f005093d1e2e4de5db156e456a5f96400",
+    "decision": "review guidance only; no profiling scripts"
+  },
+  {
+    "repository": "EmergeTools/Pow",
+    "revision": "1b4b1dda28c50b95f0872927ee2226fe8b58950e",
+    "decision": "deferred; native animation first"
+  },
+  {
+    "repository": "podo/design-agent-skills",
+    "revision": "3da90b34c5d342a60a6e41e3ba931ddf9824fd27",
+    "decision": "catalogue only; no installers"
+  }
+]

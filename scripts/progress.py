@@ -70,7 +70,7 @@ def compute(paths, check_results):
     return earned, rows
 
 
-def render(earned, rows, source):
+def render(earned, rows, source, paths=None):
     bar_length = 20
     filled = round(bar_length * earned / 100)
     bar = "█" * filled + "░" * (bar_length - filled)
@@ -105,13 +105,20 @@ def render(earned, rows, source):
         "View the [milestone criteria](milestones.json) and [GitHub Actions](../.github/workflows/progress.yml).",
         "",
     ]
+    if paths and {"prototype/index.html", "Sources/EatingKatUI/DiaryComponents.swift", "progress/REVIEW.md"} <= paths:
+        lines += [
+            "## Prototype review",
+            "",
+            "See [the UI kit and browser prototype review](REVIEW.md). The production score is calculated separately.",
+            "",
+        ]
     return "\n".join(lines)
 
 
 def main():
     paths = evidence_paths()
     score, rows = compute(paths, checks() if paths is not None else {})
-    content = render(score, rows, BRANCH)
+    content = render(score, rows, BRANCH, paths)
     OUTPUT.write_text(content, encoding="utf-8")
     print(f"Eating Kat progress: {score}%")
     print(content)

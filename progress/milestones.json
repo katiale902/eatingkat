@@ -54,7 +54,7 @@
       "weight": 10,
       "evidence": [
         "EatingKatApp/Storage/LocalStore.swift",
-        "Tests/EatingKatCoreTests/StorageTests.swift"
+        "EatingKatAppUITests/MealPersistenceTests.swift"
       ]
     },
     {

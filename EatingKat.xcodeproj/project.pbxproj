@@ -11,7 +11,19 @@
 		A10000000000000000000003 /* eating-kat-master.png in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* eating-kat-master.png */; };
 		A10000000000000000000004 /* EatingKatUI in Frameworks */ = {isa = PBXBuildFile; productRef = AA0000000000000000000002 /* EatingKatUI */; };
 		A10000000000000000000005 /* MealEntryForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000005 /* MealEntryForm.swift */; };
+		A10000000000000000000006 /* LocalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000006 /* LocalStore.swift */; };
+		A10000000000000000000007 /* MealPersistenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000007 /* MealPersistenceTests.swift */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		AB0000000000000000000001 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A60000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A50000000000000000000001;
+			remoteInfo = EatingKat;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		A20000000000000000000001 /* EatingKatApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EatingKatApp.swift; sourceTree = "<group>"; };
@@ -19,6 +31,9 @@
 		A20000000000000000000003 /* eating-kat-master.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "eating-kat-master.png"; path = "assets/brand/eating-kat-master.png"; sourceTree = SOURCE_ROOT; };
 		A20000000000000000000004 /* EatingKat.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EatingKat.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A20000000000000000000005 /* MealEntryForm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/MealEntryForm.swift; sourceTree = "<group>"; };
+		A20000000000000000000006 /* LocalStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Storage/LocalStore.swift; sourceTree = "<group>"; };
+		A20000000000000000000007 /* MealPersistenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealPersistenceTests.swift; sourceTree = "<group>"; };
+		A20000000000000000000008 /* EatingKatAppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EatingKatAppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -35,6 +50,7 @@
 			isa = PBXGroup;
 			children = (
 				A40000000000000000000002 /* EatingKatApp */,
+				A40000000000000000000004 /* EatingKatAppUITests */,
 				A20000000000000000000003 /* eating-kat-master.png */,
 				A40000000000000000000003 /* Products */,
 			);
@@ -46,14 +62,24 @@
 				A20000000000000000000001 /* EatingKatApp.swift */,
 				A20000000000000000000002 /* DiaryTabs.swift */,
 				A20000000000000000000005 /* MealEntryForm.swift */,
+				A20000000000000000000006 /* LocalStore.swift */,
 			);
 			path = EatingKatApp;
 			sourceTree = "<group>";
 		};
 		A40000000000000000000003 /* Products */ = {
 			isa = PBXGroup;
-			children = (A20000000000000000000004 /* EatingKat.app */,);
+			children = (
+				A20000000000000000000004 /* EatingKat.app */,
+				A20000000000000000000008 /* EatingKatAppUITests.xctest */,
+			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		A40000000000000000000004 /* EatingKatAppUITests */ = {
+			isa = PBXGroup;
+			children = (A20000000000000000000007 /* MealPersistenceTests.swift */,);
+			path = EatingKatAppUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -75,11 +101,27 @@
 			productReference = A20000000000000000000004 /* EatingKat.app */;
 			productType = "com.apple.product-type.application";
 		};
+		A50000000000000000000002 /* EatingKatAppUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A90000000000000000000003 /* Build configuration list for PBXNativeTarget "EatingKatAppUITests" */;
+			buildPhases = (A70000000000000000000003 /* Sources */,);
+			buildRules = ();
+			dependencies = (AB0000000000000000000002 /* PBXTargetDependency */,);
+			name = EatingKatAppUITests;
+			productName = EatingKatAppUITests;
+			productReference = A20000000000000000000008 /* EatingKatAppUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
 		A60000000000000000000001 /* Project object */ = {
 			isa = PBXProject;
+			attributes = {
+				TargetAttributes = {
+					A50000000000000000000002 = {TestTargetID = A50000000000000000000001; };
+				};
+			};
 			buildConfigurationList = A90000000000000000000001 /* Build configuration list for PBXProject "EatingKat" */;
 			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
@@ -90,7 +132,10 @@
 			productRefGroup = A40000000000000000000003 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
-			targets = (A50000000000000000000001 /* EatingKat */,);
+			targets = (
+				A50000000000000000000001 /* EatingKat */,
+				A50000000000000000000002 /* EatingKatAppUITests */,
+			);
 		};
 /* End PBXProject section */
 
@@ -111,10 +156,25 @@
 				A10000000000000000000001 /* EatingKatApp.swift in Sources */,
 				A10000000000000000000002 /* DiaryTabs.swift in Sources */,
 				A10000000000000000000005 /* MealEntryForm.swift in Sources */,
+				A10000000000000000000006 /* LocalStore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A70000000000000000000003 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (A10000000000000000000007 /* MealPersistenceTests.swift in Sources */,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		AB0000000000000000000002 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A50000000000000000000001 /* EatingKat */;
+			targetProxy = AB0000000000000000000001;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		A80000000000000000000001 /* Debug */ = {
@@ -171,6 +231,32 @@
 			};
 			name = Release;
 		};
+		A80000000000000000000005 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.katiale902.eatingkat.UITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = EatingKat;
+			};
+			name = Debug;
+		};
+		A80000000000000000000006 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.katiale902.eatingkat.UITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = EatingKat;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -183,6 +269,12 @@
 		A90000000000000000000002 /* Build configuration list for PBXNativeTarget "EatingKat" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (A80000000000000000000003 /* Debug */, A80000000000000000000004 /* Release */,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A90000000000000000000003 /* Build configuration list for PBXNativeTarget "EatingKatAppUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (A80000000000000000000005 /* Debug */, A80000000000000000000006 /* Release */,);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};

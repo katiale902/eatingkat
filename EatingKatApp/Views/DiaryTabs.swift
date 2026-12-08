@@ -10,15 +10,15 @@ struct DiaryTabs: View {
         case nutrition
     }
 
+    let store: LocalStore
+
     @State private var selectedTab: Tab = .today
-    @State private var meals: [MealEntry] = []
     @State private var isLoggingMeal = false
+    @State private var mealToDelete: MealEntry?
+    @State private var isConfirmingDelete = false
+    @State private var deleteFailed = false
 
     private let catalog = try? FoodDataCentralCatalog.bundled()
-
-    private var recentMeals: [MealEntry] {
-        meals.sorted { $0.consumedAt > $1.consumedAt }
-    }
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -42,7 +42,24 @@ struct DiaryTabs: View {
         }
         .tint(EatingKatTheme.accentText)
         .sheet(isPresented: $isLoggingMeal) {
-            MealEntryForm(catalog: catalog) { meals.append($0) }
+            MealEntryForm(catalog: catalog, onSave: store.save)
+        }
+        .confirmationDialog("Delete this meal?", isPresented: $isConfirmingDelete, titleVisibility: .visible, presenting: mealToDelete) { meal in
+            Button("Delete meal", role: .destructive) {
+                do {
+                    try store.delete(meal)
+                } catch {
+                    deleteFailed = true
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("The meal and its nutrition estimates will be removed from your diary.")
+        }
+        .alert("Couldn’t delete meal", isPresented: $deleteFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("The meal is still in your diary. Try deleting it again.")
         }
     }
 
@@ -50,38 +67,44 @@ struct DiaryTabs: View {
         DiaryCard {
             Text("Meal log")
         } content: {
-            if meals.isEmpty {
+            if store.meals.isEmpty {
                 Text("No meals logged yet.")
             } else {
-                ForEach(recentMeals) { meal in
+                ForEach(store.meals) { meal in
                     VStack(alignment: .leading, spacing: 4) {
                         Text(meal.consumedAt, format: .dateTime.month().day().hour().minute())
                             .font(.subheadline.weight(.semibold))
                         Text(meal.ingredients.map(\.name).joined(separator: " · "))
                     }
                     .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("meal-log-entry")
+
+                    Button("Delete meal", role: .destructive) {
+                        mealToDelete = meal
+                        isConfirmingDelete = true
+                    }
+                    .buttonStyle(DiaryButtonStyle(.secondary))
+                    .accessibilityIdentifier("delete-meal")
                 }
             }
 
             Button("Log meal") { isLoggingMeal = true }
                 .buttonStyle(DiaryButtonStyle())
 
-            Text("Entries are cleared when the app restarts.")
-                .font(.footnote)
         }
     }
 
     private var nutrition: some View {
         VStack(alignment: .leading, spacing: 16) {
-            if let catalog, !meals.isEmpty {
-                ForEach(recentMeals) { meal in
+            if let catalog, !store.meals.isEmpty {
+                ForEach(store.meals) { meal in
                     let estimate = catalog.estimate(for: meal)
                     DiaryCard {
                         Text(meal.consumedAt, format: .dateTime.month().day().hour().minute())
                     } content: {
-                        nutrientEstimate("Protein", estimate: estimate.proteinGrams, unit: "g")
-                        nutrientEstimate("Fiber", estimate: estimate.fiberGrams, unit: "g")
-                        nutrientEstimate("Dietary iron", estimate: estimate.ironMilligrams, unit: "mg")
+                        nutrientEstimate("Protein", identifier: "nutrition-protein", estimate: estimate.proteinGrams, unit: "g")
+                        nutrientEstimate("Fiber", identifier: "nutrition-fiber", estimate: estimate.fiberGrams, unit: "g")
+                        nutrientEstimate("Dietary iron", identifier: "nutrition-iron", estimate: estimate.ironMilligrams, unit: "mg")
                     }
                 }
 
@@ -104,6 +127,7 @@ struct DiaryTabs: View {
 
     private func nutrientEstimate(
         _ label: LocalizedStringKey,
+        identifier: String,
         estimate: NutritionEstimate,
         unit: String
     ) -> some View {
@@ -126,6 +150,7 @@ struct DiaryTabs: View {
             }
         }
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(identifier)
     }
 
     private var today: some View {

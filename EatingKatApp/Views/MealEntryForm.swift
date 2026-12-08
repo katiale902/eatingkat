@@ -10,13 +10,15 @@ struct MealEntryForm: View {
     }
 
     let catalog: FoodDataCentralCatalog?
-    let onSave: (MealEntry) -> Void
+    let onSave: (MealEntry) throws -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var path: [Page] = []
+    @State private var draftID = UUID()
     @State private var consumedAt = Date()
     @State private var ingredients: [ConfirmedIngredient] = []
     @State private var search = ""
+    @State private var saveFailed = false
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -51,11 +53,20 @@ struct MealEntryForm: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save meal") {
-                        onSave(MealEntry(consumedAt: consumedAt, ingredients: ingredients))
-                        dismiss()
+                        do {
+                            try onSave(MealEntry(id: draftID, consumedAt: consumedAt, ingredients: ingredients))
+                            dismiss()
+                        } catch {
+                            saveFailed = true
+                        }
                     }
                     .disabled(ingredients.isEmpty)
                 }
+            }
+            .alert("Couldn’t save meal", isPresented: $saveFailed) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Your draft is still open. Try saving it again.")
             }
             .navigationDestination(for: Page.self) { page in
                 switch page {
@@ -92,6 +103,7 @@ struct MealEntryForm: View {
                 } else {
                     ForEach(matchingFoods) { food in
                         NavigationLink(food.name, value: Page.catalogPortion(food.id))
+                            .accessibilityIdentifier("catalog-food-\(food.id)")
                     }
                 }
             }
@@ -103,7 +115,7 @@ struct MealEntryForm: View {
         .background(EatingKatTheme.cream.ignoresSafeArea())
         .navigationTitle("Find an ingredient")
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $search, prompt: "Search USDA foods")
+        .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search USDA foods")
     }
 
     private func addIngredient(_ ingredient: ConfirmedIngredient) {

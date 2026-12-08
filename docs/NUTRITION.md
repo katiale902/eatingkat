@@ -15,4 +15,4 @@ Load `FoodDataCentralCatalog.bundled()` once. Show the options in `catalog.foods
 
 Call `catalog.estimate(for: meal)` for meal-level estimates. For each nutrient, show **Unavailable** when `knownAmount` is missing. When only some ingredients have usable values, label the sum as partial and show the count, for example **Fiber estimate from 1 of 2 ingredients**. Display iron as estimated dietary intake. Blood iron is measured separately.
 
-Calculations use bundled food data and in-memory meal records. Food lookups require no network access or account. The approved browser prototype still uses sample values. The native food picker and Nutrition tab use the catalog for the current session. Manual ingredients can be logged without estimates. Diary persistence is future work.
+Calculations use bundled food data and saved meal records. Food lookups require no network access or account. The approved browser prototype still uses sample values. The native Nutrition tab recalculates estimates from saved, confirmed portions whenever it displays a meal. Manual ingredients are saved without estimates.

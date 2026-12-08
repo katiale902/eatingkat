@@ -1,6 +1,9 @@
 import EatingKatCore
 import EatingKatUI
 import SwiftUI
+import PhotosUI
+import UIKit
+import ImageIO
 
 struct MealEntryForm: View {
     let catalog: FoodDataCentralCatalog?
@@ -11,12 +14,47 @@ struct MealEntryForm: View {
     @State private var consumedAt = Date()
     @State private var ingredients: [ConfirmedIngredient] = []
     @State private var saveFailed = false
+    @State private var photoItem: PhotosPickerItem?
+    @State private var preview: UIImage?
+    @State private var photoFailed = false
+    @State private var candidate = ""
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
                     DatePicker("Date and time", selection: $consumedAt)
+                }
+
+                Section("Meal photo (optional)") {
+                    PhotosPicker(selection: $photoItem, matching: .images, photoLibrary: .shared()) {
+                        Label("Choose meal photo", systemImage: "photo")
+                    }
+                    if let preview {
+                        Image(uiImage: preview)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(maxHeight: 220)
+                            .accessibilityLabel("Selected meal photo")
+                        Button("Remove photo", role: .destructive) {
+                            photoItem = nil
+                            self.preview = nil
+                            candidate = ""
+                        }
+                        TextField("Food you can identify", text: $candidate)
+                        Button("Confirm visible food") {
+                            if let suggestion = FoodSuggestion(label: candidate) {
+                                ingredients.append(suggestion.confirmedIngredient())
+                                candidate = ""
+                            }
+                        }
+                        .disabled(FoodSuggestion(label: candidate) == nil)
+                    }
+                    if photoFailed {
+                        Text("Could not open this photo. You can still log your meal manually.")
+                    }
+                    Text("Photo review is manual for now. Photos are not saved in the diary or sent to an Eating Kat server. Hidden ingredients and allergens cannot be determined from an image.")
+                        .font(.footnote)
                 }
 
                 Section("Ingredients") {
@@ -37,6 +75,30 @@ struct MealEntryForm: View {
                     } label: {
                         Text("Add ingredient")
                     }
+                }
+            }
+            .task(id: photoItem) {
+                let selected = photoItem
+                preview = nil
+                photoFailed = false
+                candidate = ""
+                guard let selected else { return }
+                do {
+                    guard let data = try await selected.loadTransferable(type: Data.self),
+                          data.count <= 25_000_000,
+                          let source = CGImageSourceCreateWithData(data as CFData, nil),
+                          let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                            kCGImageSourceCreateThumbnailFromImageAlways: true,
+                            kCGImageSourceCreateThumbnailWithTransform: true,
+                            kCGImageSourceThumbnailMaxPixelSize: 1024
+                          ] as CFDictionary) else {
+                        if !Task.isCancelled && photoItem == selected { photoFailed = true }
+                        return
+                    }
+                    guard !Task.isCancelled, photoItem == selected else { return }
+                    preview = UIImage(cgImage: image)
+                } catch {
+                    if !Task.isCancelled && photoItem == selected { photoFailed = true }
                 }
             }
             .scrollContentBackground(.hidden)

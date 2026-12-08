@@ -131,6 +131,7 @@ private struct IngredientConfirmation: View {
 
     @Environment(\.locale) private var locale
     @State private var text = ""
+    @FocusState private var isEditing: Bool
 
     private var ingredient: ConfirmedIngredient? {
         if let food {
@@ -152,6 +153,7 @@ private struct IngredientConfirmation: View {
                 }
                 Section {
                     TextField("Grams", text: $text)
+                        .focused($isEditing)
                         .keyboardType(.decimalPad)
                         .accessibilityHint("Enter the weight of the portion you ate.")
                 } header: {
@@ -165,21 +167,25 @@ private struct IngredientConfirmation: View {
             } else {
                 Section {
                     TextField("Ingredient name", text: $text)
+                        .focused($isEditing)
                 } footer: {
                     Text("Manual ingredients appear in your meal log without a nutrition estimate.")
                 }
-            }
-
-            Section {
-                Button("Confirm ingredient") {
-                    if let ingredient { onConfirm(ingredient) }
-                }
-                .disabled(ingredient == nil)
             }
         }
         .scrollContentBackground(.hidden)
         .background(EatingKatTheme.cream.ignoresSafeArea())
         .navigationTitle(food == nil ? "Manual ingredient" : "Confirm portion")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Confirm ingredient") {
+                    guard let ingredient else { return }
+                    isEditing = false
+                    onConfirm(ingredient)
+                }
+                .disabled(ingredient == nil)
+            }
+        }
     }
 }

@@ -27,7 +27,11 @@ final class MealPersistenceTests: XCTestCase {
         let grams = app.textFields["Grams"]
         tap(grams)
         grams.typeText("100")
-        tap(app.buttons["Confirm ingredient"])
+        let confirm = app.buttons["Confirm ingredient"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10))
+        XCTAssertTrue(confirm.isEnabled, app.debugDescription)
+        tap(confirm)
+        XCTAssertTrue(app.navigationBars["Log meal"].waitForExistence(timeout: 10), app.debugDescription)
 
         tap(app.buttons["Add ingredient"])
         tap(search)

@@ -14,6 +14,7 @@ struct DiaryTabs: View {
 
     let store: LocalStore
 
+    @AppStorage("preferredDisplayName") private var displayName = ""
     @State private var selectedTab: Tab = .today
     @State private var isLoggingMeal = false
     @State private var mealToDelete: MealEntry?
@@ -169,7 +170,9 @@ struct DiaryTabs: View {
 
     private var today: some View {
         DiaryCard {
-            Text("Eat. Notice. Understand.")
+            TimelineView(.periodic(from: .now, by: 60)) { context in
+                Text(DiaryGreeting.message(name: displayName, hour: Calendar.autoupdatingCurrent.component(.hour, from: context.date)))
+            }
         } content: {
             if let url = Bundle.main.url(forResource: "eating-kat-master", withExtension: "png"),
                let logo = UIImage(contentsOfFile: url.path) {
@@ -182,6 +185,18 @@ struct DiaryTabs: View {
             }
 
             Text("A food diary for noticing how you feel.")
+            TextField("Preferred name (optional)", text: $displayName)
+                .textContentType(.nickname)
+                .accessibilityIdentifier("preferred-name")
+                .onChange(of: displayName) { _, value in
+                    if value.count > 60 { displayName = String(value.prefix(60)) }
+                }
+            if !displayName.isEmpty {
+                Button("Remove preferred name") { displayName = "" }
+                    .buttonStyle(DiaryButtonStyle(.secondary))
+            }
+            Text("Your nickname is stored in local app preferences. You can change or clear it anytime.")
+                .font(.footnote)
 
             Button("View meals") {
                 selectedTab = .meals

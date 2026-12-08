@@ -1,0 +1,3 @@
+# Personalization
+
+Optional preferred name or nickname, maximum 60 characters, stored using local app preferences. No legal name, location permission, account or network request is needed for greetings. The Today view uses the device's autoupdating calendar and a minute timeline. Morning 05–11, afternoon 12–16, evening 17–21, night 22–04. Blank names use a generic greeting. Name can be edited or removed. App preferences may be included in OS backups; backup exclusion for the diary database does not cover preferences. Verify device behavior, accessibility, relaunch and timezone changes. Include nickname removal in future delete-all controls. Email authentication is not implemented by this change.

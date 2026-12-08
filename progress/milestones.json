@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "project": "Eating Kat",
+  "note": "Milestones represent reviewable deliverables. Completion is counted only when evidence is present on the default branch.",
+  "milestones": [
+    {
+      "id": "product",
+      "title": "Product scope and safety boundaries",
+      "weight": 10,
+      "evidence": [
+        "docs/PRODUCT_SPEC.md",
+        "docs/PRIVACY_AND_SAFETY.md"
+      ]
+    },
+    {
+      "id": "brand",
+      "title": "Approved branding documented",
+      "weight": 5,
+      "evidence": [
+        "docs/BRAND.md"
+      ]
+    },
+    {
+      "id": "domain",
+      "title": "Domain models and synthetic tests",
+      "weight": 10,
+      "evidence": [
+        "Sources/EatingKatCore/FoodDiary.swift",
+        "Tests/EatingKatCoreTests/FoodDiaryTests.swift"
+      ]
+    },
+    {
+      "id": "ci",
+      "title": "Core automated test suite passing",
+      "weight": 10,
+      "evidence": [
+        "Package.swift",
+        ".github/workflows/swift-core.yml"
+      ],
+      "requiredCheck": "unit-tests"
+    },
+    {
+      "id": "ui",
+      "title": "SwiftUI meal and symptom diary",
+      "weight": 15,
+      "evidence": [
+        "EatingKatApp/EatingKatApp.swift",
+        "EatingKatApp/Views/DiaryView.swift"
+      ]
+    },
+    {
+      "id": "storage",
+      "title": "Private on-device persistence and deletion",
+      "weight": 10,
+      "evidence": [
+        "EatingKatApp/Storage/LocalStore.swift",
+        "Tests/EatingKatCoreTests/StorageTests.swift"
+      ]
+    },
+    {
+      "id": "recognition",
+      "title": "Photo capture and confirmed ingredient review",
+      "weight": 10,
+      "evidence": [
+        "EatingKatApp/Views/MealCaptureView.swift",
+        "Tests/EatingKatCoreTests/RecognitionTests.swift"
+      ]
+    },
+    {
+      "id": "nutrition",
+      "title": "Validated nutrition estimations",
+      "weight": 10,
+      "evidence": [
+        "Sources/EatingKatCore/Nutrition.swift",
+        "Tests/EatingKatCoreTests/NutritionTests.swift"
+      ]
+    },
+    {
+      "id": "insights",
+      "title": "Interpretive insights with uncertainty",
+      "weight": 10,
+      "evidence": [
+        "EatingKatApp/Views/InsightsView.swift",
+        "Tests/EatingKatCoreTests/InsightsTests.swift"
+      ]
+    },
+    {
+      "id": "release",
+      "title": "iOS build, security and device readiness",
+      "weight": 10,
+      "evidence": [
+        "docs/RELEASE_VERIFICATION.md"
+      ],
+      "requiredCheck": "ios-build"
+    }
+  ]
+}

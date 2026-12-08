@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Render milestone progress from repository evidence and live GitHub check status."""
+import json
+import os
+from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+ROOT = Path(__file__).resolve().parents[1]
+CONFIG = json.loads((ROOT / "progress/milestones.json").read_text(encoding="utf-8"))
+OUTPUT = ROOT / "progress/STATUS.md"
+REPO = os.getenv("GITHUB_REPOSITORY", "katiale902/eatingkat")
+BRANCH = os.getenv("PROGRESS_REF", "main")
+TOKEN = os.getenv("GH_TOKEN", os.getenv("GITHUB_TOKEN", ""))
+
+
+def api_json(path):
+    request = Request(
+        f"https://api.github.com/repos/{REPO}/{path}",
+        headers={
+            "Accept": "application/vnd.github+json",
+            "User-Agent": "eatingkat-progress",
+            **({"Authorization": f"Bearer {TOKEN}"} if TOKEN else {}),
+        },
+    )
+    try:
+        with urlopen(request, timeout=12) as response:
+            return json.load(response)
+    except (HTTPError, URLError, TimeoutError, ValueError) as error:
+        print(f"Unavailable API data for {path}: {error}")
+        return None
+
+
+def evidence_paths():
+    if os.getenv("PROGRESS_LOCAL_ONLY") == "1":
+        return {str(path.relative_to(ROOT)) for path in ROOT.rglob("*") if path.is_file()}
+    tree = api_json(f"git/trees/{BRANCH}?recursive=1")
+    if not tree or tree.get("truncated", False):
+        return None
+    return {entry["path"] for entry in tree.get("tree", []) if entry.get("type") == "blob"}
+
+
+def checks():
+    runs = api_json(f"actions/workflows/swift-core.yml/runs?branch={BRANCH}&per_page=10")
+    if not runs:
+        return {}
+    results = {}
+    for run in runs.get("workflow_runs", []):
+        if run.get("head_branch") != BRANCH:
+            continue
+        # Do not treat a queued or failed run as a pass; newest matching run wins.
+        results["unit-tests"] = (
+            run.get("status") == "completed" and run.get("conclusion") == "success"
+        )
+        break
+    return results
+
+
+def compute(paths, check_results):
+    rows = []
+    earned = 0
+    for milestone in CONFIG["milestones"]:
+        evidence = milestone["evidence"]
+        present = paths is not None and all(path in paths for path in evidence)
+        check = milestone.get("requiredCheck")
+        approved = present and (check is None or check_results.get(check, False))
+        if approved:
+            earned += milestone["weight"]
+        rows.append((milestone, approved, present, check))
+    return earned, rows
+
+
+def render(earned, rows, source):
+    bar_length = 20
+    filled = round(bar_length * earned / 100)
+    bar = "█" * filled + "░" * (bar_length - filled)
+    lines = [
+        "# Eating Kat — live project progress",
+        "",
+        "> Automatic snapshot from GitHub evidence. It measures completed deliverables, not medical validation or the percentage of engineering effort spent.",
+        "",
+        f"## {earned}% complete",
+        "",
+        f"`{bar}` **{earned}/100 weighted points**",
+        "",
+        f"Source: `{source}`. Updated on every scheduled GitHub Actions run and when the main branch changes.",
+        "",
+        "| Deliverable | Weight | Status |",
+        "| --- | ---: | --- |",
+    ]
+    for milestone, approved, present, check in rows:
+        status = "Completed" if approved else (
+            "Pending successful CI" if present and check else "Not complete"
+        )
+        lines.append(f"| {milestone['title']} | {milestone['weight']}% | {status} |")
+    lines += [
+        "",
+        "## Interpretation",
+        "",
+        "- A checkmark is earned only when all named evidence exists on `main`, plus any required successful workflow.",
+        "- File existence alone is only a proxy for readiness. Reviewed functionality, privacy controls and iOS device verification remain essential.",
+        "- Proposed files in open pull requests do not increase published completion until merged.",
+        "- The CI and iOS-build checks intentionally stay incomplete if GitHub cannot verify them.",
+        "",
+        "View the [milestone criteria](milestones.json) and [GitHub Actions](../.github/workflows/progress.yml).",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def main():
+    paths = evidence_paths()
+    score, rows = compute(paths, checks() if paths is not None else {})
+    content = render(score, rows, BRANCH)
+    OUTPUT.write_text(content, encoding="utf-8")
+    print(f"Eating Kat progress: {score}%")
+    print(content)
+
+
+if __name__ == "__main__":
+    main()

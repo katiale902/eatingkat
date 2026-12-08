@@ -50,7 +50,8 @@ const button = (action, label, variant = "", symbol = "") =>
   (symbol ? icon(symbol) : "") + label + '</button>';
 const pageHead = (title, subtitle, action = "", eyebrow = "") =>
   '<header class="page-head"><div>' + (eyebrow ? '<p class="eyebrow">' + eyebrow + '</p>' : "") +
-  '<h1 tabindex="-1">' + title + '</h1><p class="muted">' + subtitle + '</p></div>' + action + '</header>';
+  '<h1 tabindex="-1">' + title + '</h1>' + (subtitle ? '<p class="muted">' + subtitle + '</p>' : "") +
+  '</div>' + action + '</header>';
 const card = (title, body, action = "") =>
   '<section class="card"><header class="section-head"><h2>' + title + '</h2>' + action + '</header>' + body + '</section>';
 const linkTo = (route, label) => '<a class="text-button" href="#' + route + '">' + label + '</a>';
@@ -83,7 +84,7 @@ function segments(key, options, label) {
     (state[key] === value) + '">' + text + '</button>').join("") + '</div>';
 }
 function entriesList(entries, kind, withEdit = true) {
-  if (!entries.length) return empty(kind === "meals" ? "No meals in this view." : "No symptom check-ins in this view.");
+  if (!entries.length) return empty(kind === "meals" ? "No meals logged yet." : "No check-ins here yet.");
   return '<ul class="rows">' + entries.map((entry) => {
     const info = kind === "meals"
       ? entry.ingredients.map((key) => foods[key].name).join(", ")
@@ -99,16 +100,16 @@ function entriesList(entries, kind, withEdit = true) {
 function overview() {
   const meals = sorted(state.meals.filter((entry) => entry.day === 0));
   const symptoms = sorted(state.symptoms.filter((entry) => entry.day === 0));
-  return pageHead("Today", "Your meals and check-ins, together.", "", "Tuesday · December 8") +
-    '<section class="hero"><div><h2>Eat. Notice.<br>Understand.</h2><p>Keep a record of what you ate and how you felt afterward.</p><div class="actions">' +
-    button("log-meals", "Log meal", "", "plus") + button("log-symptoms", "Log symptom", "secondary", "plus") +
+  return pageHead("Today", "", "", "Tuesday · December 8") +
+    '<section class="hero"><div><h2>Eat. Notice.<br>Understand.</h2><p>A food diary for noticing how you feel.</p><div class="actions">' +
+    button("log-meals", "Log meal", "", "plus") + button("log-symptoms", "Check in", "secondary", "plus") +
     '</div></div><img width="1536" height="1024" src="' + masterLogo + '" alt="Eating Kat tuxedo-cat logo with cherry blossoms"></section>' +
     '<div class="grid"><div class="stack">' + card("Today’s meals", entriesList(meals, "meals", false), linkTo("meals", "View meals")) +
-    card("How you felt", entriesList(symptoms, "symptoms", false), linkTo("symptoms", "View symptoms")) +
+    card("How you felt", entriesList(symptoms, "symptoms", false), linkTo("symptoms", "View check-ins")) +
     '</div><div class="stack">' + card("Day at a glance",
       '<dl class="stats"><div><dt>Meals logged</dt><dd>' + meals.length + '</dd></div><div><dt>Symptom check-ins</dt><dd>' +
-      symptoms.length + '</dd></div></dl>') + card("Nutrition notes",
-      '<p class="muted">See estimated nutrients from the ingredients you confirmed.</p>' + linkTo("nutrition", "View estimates")) + '</div></div>';
+      symptoms.length + '</dd></div></dl>') + card("Nutrition estimates",
+      '<p class="muted">Explore protein, fiber, and iron from the ingredients you log.</p>' + linkTo("nutrition", "View estimates")) + '</div></div>';
 }
 function diary(kind) {
   const isMeal = kind === "meals";
@@ -118,11 +119,11 @@ function diary(kind) {
     filter === "history" || (filter === "today" && entry.day === 0) || (filter === "clear" && !entry.severity));
   const filters = [["history", "All entries"], ["today", "Today"]];
   if (!isMeal) filters.push(["clear", "Symptom-free"]);
-  return pageHead(screens[kind], isMeal ? "A diary of meals and confirmed ingredients." : "Record what you felt, including symptom-free check-ins.",
-    button("log-" + kind, isMeal ? "Log meal" : "Log symptom", "", "plus")) +
+  return pageHead(screens[kind], isMeal ? "" : "Record symptoms or check in when you feel well.",
+    button("log-" + kind, isMeal ? "Log meal" : "Check in", "", "plus")) +
     segments(key, filters, kind + " filter") +
-    card(isMeal ? "Meal entries" : "Symptom check-ins", entriesList(sorted(entries), kind)) +
-    (isMeal ? '<p class="notice">This preview uses manual entry and sample portions.</p>' :
+    card(isMeal ? "Meal log" : "Check-ins", entriesList(sorted(entries), kind)) +
+    (isMeal ? "" :
       '<p class="notice urgent">Call your local emergency number for trouble breathing, throat swelling, or fainting.</p>');
 }
 function nutrition() {
@@ -136,12 +137,12 @@ function nutrition() {
   }).join("");
   const portionRows = portions.map((food) => '<li class="row"><span>' + food.name + '</span><strong>' +
     food.grams + ' g</strong></li>').join("");
-  return pageHead("Nutrition", "Estimated intake from confirmed sample portions.") +
+  return pageHead("Nutrition", "") +
     segments("nutritionDay", [["0", "Today"], ["1", "Yesterday"], ["2", "Dec 6"]], "Nutrition day") +
     '<div class="grid">' + card("Estimated totals", portions.length ? '<dl class="stats">' + totalRows + '</dl>' :
-      empty("Log a meal for this day to see its estimates.")) +
-    card("Included portions", portions.length ? '<ul class="rows">' + portionRows + '</ul>' : empty("No confirmed portions.")) +
-    '</div><p class="notice">These estimates use illustrative values. Dietary iron describes intake from food. Blood iron requires a separate measurement.</p>';
+      empty("Log a meal on this date to see estimates.")) +
+    card("Portions counted", portions.length ? '<ul class="rows">' + portionRows + '</ul>' : empty("No portions logged.")) +
+    '</div><p class="notice">This demo uses sample nutrition values. The iron estimate is for the food you logged. Blood iron is measured separately.</p>';
 }
 function insights() {
   const range = Number(state.insightRange);
@@ -153,15 +154,15 @@ function insights() {
     return elapsed > 0 && elapsed <= 120;
   })).length;
   const clearCount = state.symptoms.filter((entry) => entry.day < range && !entry.severity).length;
-  return pageHead("Insights", "Review timing in the sample diary.") +
-    segments("insightRange", [["3", "3 days"], ["7", "7 days"]], "Insights window") +
-    '<div class="grid">' + card("Meals followed by a symptom", meals.length ?
-      '<p><strong>' + matches + ' of ' + meals.length + ' meals</strong> had a symptom logged within 2 hours.</p>' +
+  return pageHead("Insights", "") +
+    segments("insightRange", [["3", "Last 3 days"], ["7", "Last 7 days"]], "Insights window") +
+    '<div class="grid">' + card("Meal timing", meals.length ?
+      '<p><strong>' + matches + ' of ' + meals.length + ' meals</strong> were followed by a logged symptom within 2 hours.</p>' +
       '<progress class="meter" aria-label="Meals followed by a symptom within 2 hours" value="' + matches + '" max="' +
       meals.length + '">' + matches + ' of ' + meals.length + '</progress>' : empty("No meals in this time window.")) +
-    card("Check-in coverage", '<dl class="stats"><div><dt>Symptom entries</dt><dd>' + symptoms.length +
+    card("Check-ins logged", '<dl class="stats"><div><dt>Symptom entries</dt><dd>' + symptoms.length +
       '</dd></div><div><dt>Symptom-free entries</dt><dd>' + clearCount + '</dd></div></dl>') +
-    '</div><p class="notice">Meal and symptom timing alone cannot establish cause. Check-ins may be missing, and activity, sleep, or other meals may matter.</p>';
+    '</div><p class="notice">Timing alone cannot tell you what caused a symptom. Missed check-ins, sleep, activity, and other meals can affect what you see.</p>';
 }
 
 const renderers = {today: overview, meals: () => diary("meals"), symptoms: () => diary("symptoms"), nutrition, insights};
@@ -187,24 +188,25 @@ const options = (list, selected) => list.map(([value, label]) =>
   '<option value="' + value + '"' + (String(selected) === String(value) ? " selected" : "") + '>' + label + '</option>').join("");
 function openEntry(kind, entry, trigger) {
   const meal = kind === "meals";
-  const label = meal ? "meal" : "symptom";
+  const label = meal ? "meal" : "check-in";
+  const title = entry ? "Edit " + label : meal ? "Log meal" : "Check in";
   const values = entry || {day: 0, time: "12:00", name: "", severity: "Mild", duration: "", ingredients: []};
   opener = {action: trigger.dataset.action, id: trigger.dataset.entry};
-  sheet.innerHTML = '<h2 id="sheet-title">' + (entry ? "Edit " : "Log ") + label + '</h2>' +
-    '<form><label class="field">Sample day<select name="day">' +
+  sheet.innerHTML = '<h2 id="sheet-title">' + title + '</h2>' +
+    '<form><label class="field">Date<select name="day">' +
     options(sampleDays.map((date, index) => [index, index === 0 ? "Today · " + date : date]), values.day) +
     '</select></label><label class="field">Time<input name="time" type="time" required value="' + values.time + '"></label>' +
     (meal ? '<label class="field">Meal name<input name="name" maxlength="80" required value="' + escapeHTML(values.name) + '"></label>' +
-      '<fieldset><legend>Confirm sample ingredients</legend>' + Object.entries(foods).map(([key, food]) =>
+      '<fieldset><legend>Confirm ingredients and sample portions</legend>' + Object.entries(foods).map(([key, food]) =>
         '<label><input type="checkbox" name="ingredient" value="' + key + '"' +
         (values.ingredients.includes(key) ? " checked" : "") + '>' + food.name + ' · ' + food.grams + ' g</label>').join("") +
       '</fieldset>' : '<label class="field">Check-in type<select name="type">' +
-      options([["symptom", "Symptom"], ["clear", "Symptom-free"]], entry && !entry.severity ? "clear" : "symptom") +
+      options([["symptom", "I had a symptom"], ["clear", "No symptoms"]], entry && !entry.severity ? "clear" : "symptom") +
       '</select></label><div class="stack" id="symptom-fields">' +
-      '<label class="field">Symptom name<input name="name" maxlength="80" value="' + escapeHTML(values.severity ? values.name : "") + '"></label>' +
+      '<label class="field">Symptom<input name="name" maxlength="80" value="' + escapeHTML(values.severity ? values.name : "") + '"></label>' +
       '<label class="field">Severity<select name="severity">' +
       options([["Mild", "Mild"], ["Moderate", "Moderate"], ["Severe", "Severe"]], values.severity) +
-      '</select></label><label class="field">Duration<input name="duration" maxlength="30" value="' +
+      '</select></label><label class="field">Duration (optional)<input name="duration" maxlength="30" value="' +
       escapeHTML(values.duration) + '" placeholder="e.g. 30 min"></label></div>') +
     '<p class="form-error" id="form-error" role="alert"></p><div class="actions">' +
     button("cancel", "Cancel", "secondary") + '<button class="button" type="submit">Save ' + label + '</button></div></form>';
@@ -230,7 +232,7 @@ function openEntry(kind, entry, trigger) {
     const ingredients = data.getAll("ingredient");
     const error = form.querySelector("#form-error");
     if (!title || (meal && !ingredients.length)) {
-      error.textContent = title ? "Confirm at least one sample ingredient." : "Enter a name.";
+      error.textContent = title ? "Select at least one ingredient." : meal ? "Enter a meal name." : "Enter a symptom.";
       (title ? form.querySelector('[name="ingredient"]') : name).focus();
       return;
     }
@@ -261,7 +263,7 @@ window.addEventListener("hashchange", () => {
 document.querySelector("#reset").addEventListener("click", () => {
   resetDiary();
   render();
-  announce("Sample diary reset.");
+  announce("Sample entries restored.");
 });
 screen.addEventListener("click", (event) => {
   const trigger = event.target.closest("button");

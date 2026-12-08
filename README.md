@@ -15,8 +15,8 @@ Eating Kat is a privacy-first iOS food and symptom companion. Photograph a meal,
 With a copy of the repository, open [prototype/index.html](prototype/index.html) in a modern browser or run `python3 -m http.server 8000 --bind 127.0.0.1` from the repository root and visit `http://127.0.0.1:8000/prototype/`. GitHub displays the source file.
 
 1. Open **Today** and select **Log meal**. Choose a sample day and time, give the meal a name, and confirm at least one ingredient.
-2. Open **Meals** to filter or edit entries. Open **Symptoms** to log a symptom with severity and duration, or record a symptom-free check-in.
-3. Open **Nutrition** and **Insights** to change the day or time window. Use **Reset sample diary** to restore the fixtures.
+2. Open **Meals** to filter or edit entries. Open **Symptoms** and select **Check in** to log a symptom or a symptom-free entry.
+3. Open **Nutrition** and **Insights** to change the day or time window. Use **Restore sample entries** to reset the demo.
 
 Entries stay in memory and reset on reload. Use fictional entries. The prototype has zero external dependencies, no data upload and no persistent browser storage.
 

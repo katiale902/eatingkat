@@ -31,3 +31,31 @@ jobs:
             exit 1
           fi
           swift test
+
+  ios-build:
+    name: iOS Simulator build
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - name: Checkout pull request head or branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        env:
+          GIT_DEFAULT_HASH: sha256
+        with:
+          ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.ref }}
+          persist-credentials: false
+      - name: Build the unsigned iOS app
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$EXPECTED_SHA" ]; then
+            echo "Checked-out commit does not match the workflow event."
+            exit 1
+          fi
+          xcodebuild -version
+          xcodebuild -project EatingKat.xcodeproj -scheme EatingKat -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/EatingKat" CODE_SIGNING_ALLOWED=NO build
+          app="$RUNNER_TEMP/EatingKat/Build/Products/Debug-iphonesimulator/EatingKat.app"
+          test -x "$app/EatingKat"
+          test -f "$app/eating-kat-master.png"

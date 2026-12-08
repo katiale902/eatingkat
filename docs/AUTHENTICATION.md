@@ -1,0 +1,5 @@
+# Minimal authentication
+
+Product decision: passwordless email OTP instead of phone/SMS. Guest use remains available. Collect only email and generated account ID for registered users, plus necessary authentication/security metadata. Optional nickname stays in local preferences. No phone, legal name, birthday, location or advertising identifiers. Diary remains local; account creation does not upload or restore diary data.
+
+Proposed provider: Supabase Auth with production email delivery configured separately. No provider selected irrevocably, credentials or infrastructure provisioned. Verify current costs before enabling. Require short-lived single-use codes, resend and attempt limits, abuse protection, non-enumerating responses, Keychain session storage, server-authorized account deletion, session revocation, privacy disclosure and tests. No service-role keys in app. Do not log OTPs or tokens. Define guest/account transitions and prevent cross-account diary disclosure before enabling sign-in. Local diary and nickname deletion must be separately available. No SMS fallback. Authentication remains unimplemented; manual diary must work independently.

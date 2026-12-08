@@ -25,4 +25,4 @@ The score is refreshed automatically after the progress workflow lands on main a
 
 The UI kit and five-screen browser prototype are available for review. See [prototype review status and checks](REVIEW.md). The published production score is calculated separately.
 
-The native iPhone target includes the Today, Meals, and Nutrition tabs. See the [simulator instructions](../README.md#iphone-simulator). Meal logging, live nutrient estimates, and local storage are pending.
+The native iPhone target includes the Today, Meals, and Nutrition tabs. See the [simulator instructions](../README.md#iphone-simulator). Meal logging and live nutrient estimates work for the current session. On-device persistence is pending.

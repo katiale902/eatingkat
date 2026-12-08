@@ -9,6 +9,26 @@ public struct ConfirmedNutritionPortion: Codable, Equatable, Sendable {
         self.foodDataCentralID = foodDataCentralID
         self.grams = grams
     }
+
+    /// Parses a positive decimal serving weight using the meal form's locale.
+    public init?(foodDataCentralID: Int, gramText: String, locale: Locale) {
+        let text = gramText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let parts = text.components(separatedBy: locale.decimalSeparator ?? ".")
+        guard parts.count <= 2 else { return nil }
+
+        // Normalize localized decimal digits without accepting grouping or unit suffixes.
+        let digits = parts.joined()
+        guard !digits.isEmpty,
+              digits.unicodeScalars.allSatisfy(CharacterSet.decimalDigits.contains) else {
+            return nil
+        }
+        let normalized = parts.map { part in
+            part.compactMap(\.wholeNumberValue).map { String($0) }.joined()
+        }.joined(separator: ".")
+        guard let grams = Double(normalized), grams.isFinite, grams > 0 else { return nil }
+
+        self.init(foodDataCentralID: foodDataCentralID, grams: grams)
+    }
 }
 
 public struct NutritionEstimate: Equatable, Sendable {

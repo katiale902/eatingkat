@@ -1,0 +1,173 @@
+import EatingKatCore
+import EatingKatUI
+import SwiftUI
+
+struct MealEntryForm: View {
+    private enum Page: Hashable {
+        case foodPicker
+        case catalogPortion(Int)
+        case manualIngredient
+    }
+
+    let catalog: FoodDataCentralCatalog?
+    let onSave: (MealEntry) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var path: [Page] = []
+    @State private var consumedAt = Date()
+    @State private var ingredients: [ConfirmedIngredient] = []
+    @State private var search = ""
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            Form {
+                Section {
+                    DatePicker("Date and time", selection: $consumedAt)
+                }
+
+                Section("Ingredients") {
+                    ForEach(ingredients) { ingredient in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(ingredient.name)
+                            if let portion = ingredient.nutritionPortion {
+                                Text("\(portion.grams, format: .number) g")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .onDelete { ingredients.remove(atOffsets: $0) }
+
+                    NavigationLink("Add ingredient", value: Page.foodPicker)
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(EatingKatTheme.cream.ignoresSafeArea())
+            .navigationTitle("Log meal")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save meal") {
+                        onSave(MealEntry(consumedAt: consumedAt, ingredients: ingredients))
+                        dismiss()
+                    }
+                    .disabled(ingredients.isEmpty)
+                }
+            }
+            .navigationDestination(for: Page.self) { page in
+                switch page {
+                case .foodPicker:
+                    foodPicker
+                case let .catalogPortion(id):
+                    if let food = catalog?.food(id: id) {
+                        IngredientConfirmation(food: food, onConfirm: addIngredient)
+                    } else {
+                        ContentUnavailableView("Food unavailable", systemImage: "fork.knife")
+                    }
+                case .manualIngredient:
+                    IngredientConfirmation(food: nil, onConfirm: addIngredient)
+                }
+            }
+        }
+        .tint(EatingKatTheme.accentText)
+    }
+
+    private var matchingFoods: [FoodDataCentralCatalog.Food] {
+        let terms = search.split(whereSeparator: \.isWhitespace)
+        return (catalog?.foods ?? []).filter { food in
+            terms.allSatisfy { food.name.localizedStandardContains(String($0)) }
+        }
+    }
+
+    private var foodPicker: some View {
+        List {
+            Section("USDA foods") {
+                if catalog == nil {
+                    Text("The food catalog is unavailable.")
+                } else if matchingFoods.isEmpty {
+                    Text("No foods match your search.")
+                } else {
+                    ForEach(matchingFoods) { food in
+                        NavigationLink(food.name, value: Page.catalogPortion(food.id))
+                    }
+                }
+            }
+            Section {
+                NavigationLink("Enter ingredient manually", value: Page.manualIngredient)
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(EatingKatTheme.cream.ignoresSafeArea())
+        .navigationTitle("Find an ingredient")
+        .navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $search, prompt: "Search USDA foods")
+    }
+
+    private func addIngredient(_ ingredient: ConfirmedIngredient) {
+        ingredients.append(ingredient)
+        path.removeAll()
+        search = ""
+    }
+}
+
+private struct IngredientConfirmation: View {
+    let food: FoodDataCentralCatalog.Food?
+    let onConfirm: (ConfirmedIngredient) -> Void
+
+    @Environment(\.locale) private var locale
+    @State private var text = ""
+
+    private var ingredient: ConfirmedIngredient? {
+        if let food {
+            guard let portion = ConfirmedNutritionPortion(foodDataCentralID: food.id, gramText: text, locale: locale) else {
+                return nil
+            }
+            return ConfirmedIngredient(name: food.name, nutritionPortion: portion)
+        }
+
+        let name = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? nil : ConfirmedIngredient(name: name)
+    }
+
+    var body: some View {
+        Form {
+            if let food {
+                Section("Selected food") {
+                    Text(food.name)
+                }
+                Section {
+                    TextField("Grams", text: $text)
+                        .keyboardType(.decimalPad)
+                        .accessibilityHint("Enter the weight of the portion you ate.")
+                } header: {
+                    Text("Portion")
+                } footer: {
+                    if !text.isEmpty && ingredient == nil {
+                        Text("Enter a weight greater than zero.")
+                            .foregroundStyle(EatingKatTheme.errorText)
+                    }
+                }
+            } else {
+                Section {
+                    TextField("Ingredient name", text: $text)
+                } footer: {
+                    Text("Manual ingredients appear in your meal log without a nutrition estimate.")
+                }
+            }
+
+            Section {
+                Button("Confirm ingredient") {
+                    if let ingredient { onConfirm(ingredient) }
+                }
+                .disabled(ingredient == nil)
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(EatingKatTheme.cream.ignoresSafeArea())
+        .navigationTitle(food == nil ? "Manual ingredient" : "Confirm portion")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}

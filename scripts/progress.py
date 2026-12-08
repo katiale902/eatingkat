@@ -2,6 +2,7 @@
 """Render milestone progress from repository evidence and live GitHub check status."""
 import json
 import os
+import subprocess
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -41,17 +42,24 @@ def evidence_paths():
 
 
 def checks():
-    runs = api_json(f"actions/workflows/swift-core.yml/runs?branch={BRANCH}&per_page=10")
+    # A report-only bot commit does not invalidate the tested source tree.
+    revision = subprocess.check_output(["git", "log", "-1", "--format=%H", "--", ".", ":(exclude)progress/STATUS.md"], cwd=ROOT, text=True).strip()
+    runs = api_json(f"actions/workflows/swift-core.yml/runs?branch={BRANCH}&head_sha={revision}&per_page=10")
     if not runs:
         return {}
     results = {}
     for run in runs.get("workflow_runs", []):
-        if run.get("head_branch") != BRANCH:
+        if run.get("head_branch") != BRANCH or run.get("head_sha") != revision:
             continue
         # Do not treat a queued or failed run as a pass; newest matching run wins.
-        results["unit-tests"] = (
-            run.get("status") == "completed" and run.get("conclusion") == "success"
-        )
+        jobs = api_json(f"actions/runs/{run['id']}/jobs")
+        if jobs is None:
+            return {}
+        names = {"Portable domain tests": "unit-tests", "iOS Simulator build and meal diary test": "ios-build"}
+        for job in jobs.get("jobs", []):
+            key = names.get(job.get("name"))
+            if key:
+                results[key] = job.get("status") == "completed" and job.get("conclusion") == "success"
         break
     return results
 
@@ -117,7 +125,9 @@ def render(earned, rows, source, paths=None):
 
 def main():
     paths = evidence_paths()
-    score, rows = compute(paths, checks() if paths is not None else {})
+    if paths is None:
+        raise SystemExit("Evidence unavailable; preserving previous report.")
+    score, rows = compute(paths, checks())
     content = render(score, rows, BRANCH, paths)
     OUTPUT.write_text(content, encoding="utf-8")
     print(f"Eating Kat progress: {score}%")

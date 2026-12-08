@@ -36,9 +36,9 @@ public struct MealEntry: Identifiable, Codable, Equatable, Sendable {
 public struct SymptomEntry: Identifiable, Codable, Equatable, Sendable {
     public let id: UUID
     public var startedAt: Date
-    public var symptomName: String
+    public private(set) var symptomName: String
     /// User-reported integer scale 1 (mild) to 5 (severe).
-    public var severity: Int
+    public private(set) var severity: Int
     public var notes: String
 
     public init?(
@@ -57,6 +57,24 @@ public struct SymptomEntry: Identifiable, Codable, Equatable, Sendable {
         self.symptomName = symptomName.trimmingCharacters(in: .whitespacesAndNewlines)
         self.severity = severity
         self.notes = notes
+    }
+    private enum CodingKeys: String, CodingKey {
+        case id, startedAt, symptomName, severity, notes
+    }
+
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        let severity = try values.decode(Int.self, forKey: .severity)
+        guard let entry = Self(
+            id: try values.decode(UUID.self, forKey: .id),
+            startedAt: try values.decode(Date.self, forKey: .startedAt),
+            symptomName: try values.decode(String.self, forKey: .symptomName),
+            severity: severity,
+            notes: try values.decode(String.self, forKey: .notes)
+        ) else {
+            throw DecodingError.dataCorruptedError(forKey: .severity, in: values, debugDescription: "Invalid symptom entry")
+        }
+        self = entry
     }
 }
 

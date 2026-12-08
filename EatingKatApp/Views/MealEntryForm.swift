@@ -3,23 +3,17 @@ import EatingKatUI
 import SwiftUI
 
 struct MealEntryForm: View {
-    private enum Page: Hashable {
-        case foodPicker
-        case catalogPortion(Int)
-        case manualIngredient
-    }
-
     let catalog: FoodDataCentralCatalog?
-    let onSave: (MealEntry) -> Void
+    let onSave: (MealEntry) throws -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var path: [Page] = []
+    @State private var draftID = UUID()
     @State private var consumedAt = Date()
     @State private var ingredients: [ConfirmedIngredient] = []
-    @State private var search = ""
+    @State private var saveFailed = false
 
     var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack {
             Form {
                 Section {
                     DatePicker("Date and time", selection: $consumedAt)
@@ -38,7 +32,11 @@ struct MealEntryForm: View {
                     }
                     .onDelete { ingredients.remove(atOffsets: $0) }
 
-                    NavigationLink("Add ingredient", value: Page.foodPicker)
+                    NavigationLink {
+                        IngredientPicker(catalog: catalog) { ingredients.append($0) }
+                    } label: {
+                        Text("Add ingredient")
+                    }
                 }
             }
             .scrollContentBackground(.hidden)
@@ -51,28 +49,56 @@ struct MealEntryForm: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save meal") {
-                        onSave(MealEntry(consumedAt: consumedAt, ingredients: ingredients))
-                        dismiss()
+                        do {
+                            try onSave(MealEntry(id: draftID, consumedAt: consumedAt, ingredients: ingredients))
+                            dismiss()
+                        } catch {
+                            saveFailed = true
+                        }
                     }
                     .disabled(ingredients.isEmpty)
                 }
             }
-            .navigationDestination(for: Page.self) { page in
-                switch page {
-                case .foodPicker:
-                    foodPicker
-                case let .catalogPortion(id):
-                    if let food = catalog?.food(id: id) {
-                        IngredientConfirmation(food: food, onConfirm: addIngredient)
-                    } else {
-                        ContentUnavailableView("Food unavailable", systemImage: "fork.knife")
-                    }
-                case .manualIngredient:
-                    IngredientConfirmation(food: nil, onConfirm: addIngredient)
-                }
+            .alert("Couldn’t save meal", isPresented: $saveFailed) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Your draft is still open. Try saving it again.")
             }
         }
         .tint(EatingKatTheme.accentText)
+    }
+}
+
+private struct IngredientPicker: View {
+    private enum Choice {
+        case catalog(FoodDataCentralCatalog.Food)
+        case manual
+
+        var food: FoodDataCentralCatalog.Food? {
+            if case let .catalog(food) = self { return food }
+            return nil
+        }
+    }
+
+    let catalog: FoodDataCentralCatalog?
+    let onConfirm: (ConfirmedIngredient) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var search = ""
+    @State private var choice: Choice?
+
+    var body: some View {
+        if let choice {
+            IngredientConfirmation(food: choice.food) {
+                self.choice = nil
+                search = ""
+            } onConfirm: { ingredient in
+                onConfirm(ingredient)
+                dismiss()
+            }
+        } else {
+            foodPicker
+        }
     }
 
     private var matchingFoods: [FoodDataCentralCatalog.Food] {
@@ -91,34 +117,36 @@ struct MealEntryForm: View {
                     Text("No foods match your search.")
                 } else {
                     ForEach(matchingFoods) { food in
-                        NavigationLink(food.name, value: Page.catalogPortion(food.id))
+                        Button {
+                            choice = .catalog(food)
+                        } label: {
+                            Text(food.name)
+                                .foregroundStyle(EatingKatTheme.ink)
+                        }
+                        .accessibilityIdentifier("catalog-food-\(food.id)")
                     }
                 }
             }
             Section {
-                NavigationLink("Enter ingredient manually", value: Page.manualIngredient)
+                Button("Enter ingredient manually") { choice = .manual }
             }
         }
         .scrollContentBackground(.hidden)
         .background(EatingKatTheme.cream.ignoresSafeArea())
         .navigationTitle("Find an ingredient")
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $search, prompt: "Search USDA foods")
-    }
-
-    private func addIngredient(_ ingredient: ConfirmedIngredient) {
-        ingredients.append(ingredient)
-        path.removeAll()
-        search = ""
+        .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search USDA foods")
     }
 }
 
 private struct IngredientConfirmation: View {
     let food: FoodDataCentralCatalog.Food?
+    let onChange: () -> Void
     let onConfirm: (ConfirmedIngredient) -> Void
 
     @Environment(\.locale) private var locale
     @State private var text = ""
+    @FocusState private var isEditing: Bool
 
     private var ingredient: ConfirmedIngredient? {
         if let food {
@@ -140,6 +168,7 @@ private struct IngredientConfirmation: View {
                 }
                 Section {
                     TextField("Grams", text: $text)
+                        .focused($isEditing)
                         .keyboardType(.decimalPad)
                         .accessibilityHint("Enter the weight of the portion you ate.")
                 } header: {
@@ -153,21 +182,28 @@ private struct IngredientConfirmation: View {
             } else {
                 Section {
                     TextField("Ingredient name", text: $text)
+                        .focused($isEditing)
                 } footer: {
                     Text("Manual ingredients appear in your meal log without a nutrition estimate.")
                 }
             }
-
             Section {
-                Button("Confirm ingredient") {
-                    if let ingredient { onConfirm(ingredient) }
-                }
-                .disabled(ingredient == nil)
+                Button("Choose a different ingredient", action: onChange)
             }
         }
         .scrollContentBackground(.hidden)
         .background(EatingKatTheme.cream.ignoresSafeArea())
         .navigationTitle(food == nil ? "Manual ingredient" : "Confirm portion")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Confirm ingredient") {
+                    guard let ingredient else { return }
+                    isEditing = false
+                    onConfirm(ingredient)
+                }
+                .disabled(ingredient == nil)
+            }
+        }
     }
 }

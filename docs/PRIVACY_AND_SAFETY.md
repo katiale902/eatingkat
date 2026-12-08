@@ -5,9 +5,9 @@ Meals, symptom history, images, medications and other wellness context can revea
 
 ## Defaults
 - No analytics SDK, ad tracker, remote database, photo upload or third-party model call by default.
-- Use on-device storage and OS-level protection in the future iOS app; specify backup/sync and encryption behavior before claiming it is encrypted end-to-end.
+- Keep meals in a SwiftData store inside the app sandbox. The diary directory is marked for exclusion from device backups and the store uses CloudKit configuration `.none`. No diary export or sync is enabled.
 - Ask for access to photos/camera only as needed; separate consent for each external data transfer.
-- Provide deletion/export flows and clear retention rules before user testing.
+- Individual meals stay on the device until deleted. The Meals tab supports confirmed deletion. Export and broader retention controls are future work.
 - Minimize photo metadata, avoid recording precise location, and redact sensitive info from logs and crash reports.
 - No real personal health information in repository, issues, CI logs, screenshots or fixtures.
 - Keep GitHub Actions permissions minimal; pin action releases to reviewed immutable SHAs for production CI.

@@ -8,7 +8,7 @@
 
 Eating Kat is a privacy-first iOS food and symptom companion. Photograph a meal, confirm its ingredients, record what happens afterward, and explore patterns over time. The product is a personal diary and observational tool, **not a diagnostic device**.
 
-> Status: The foundation branch contains an iPhone SwiftUI target with Today, Meals, and Nutrition, plus a synthetic browser prototype for design review. The native app logs meals and displays offline nutrition estimates for the current session. Camera capture and local persistence are planned.
+> Status: The foundation branch contains an iPhone SwiftUI target with Today, Meals, and Nutrition, plus a synthetic browser prototype for design review. The native app saves meals on the iPhone and displays offline nutrition estimates. Camera capture is planned.
 
 ## Review the browser prototype
 
@@ -28,9 +28,9 @@ Open `EatingKat.xcodeproj` in Xcode, select the shared **EatingKat** scheme and 
 2. Use **Enter ingredient manually** for foods outside the catalog. Add the remaining ingredients and tap **Save meal**.
 3. Open **Nutrition** to see protein, fiber, and dietary iron estimates for the meal. Partial estimates show ingredient coverage.
 
-Native entries are kept in memory for this milestone and clear when the app restarts.
+Saved meals are available after relaunch. In **Meals**, use **Delete meal** and confirm to remove an entry and its estimates.
 
-GitHub Actions builds the same scheme without signing. The simulator build checks compilation and app bundle contents.
+GitHub Actions tests the same scheme on an iPhone Simulator. The UI test logs a fictional meal, verifies its estimates after relaunch, deletes it, and checks that it stays deleted after another relaunch.
 
 ## SwiftUI UI kit
 
@@ -60,7 +60,7 @@ The browser components mirror the same token values and interaction patterns in 
 
 ## Stack and architecture
 
-- **SwiftUI** for the native iOS interface, with **SwiftData** planned for on-device records.
+- **SwiftUI** for the native iOS interface, with **SwiftData** for on-device meals and confirmed portions.
 - **Pure Swift domain package** in `Sources/EatingKatCore`, so models and analysis can be built and tested without Xcode.
 - **Offline nutrition core** with a bundled USDA Foundation Foods catalog and per-meal estimates for protein, fiber, and iron. See [nutrition data and usage](docs/NUTRITION.md).
 - Camera/photo permissions, device encryption behavior, AI vendor selection, food composition source integration, and iOS app signing require separate implementation and review.
@@ -83,7 +83,7 @@ Package.swift             Standalone Swift package for CI and reusable app logic
 
 ## Development without a local Mac
 
-GitHub Actions runs the Swift package tests on Linux and builds the iPhone Simulator target on macOS, subject to runner availability and account billing. Interactive simulator and device testing are separate checks.
+GitHub Actions runs the Swift package tests on Linux and runs the meal diary test on an iPhone Simulator on macOS, subject to runner availability and account billing. Physical iPhone testing is a separate check.
 
 ## Security and data-handling rules
 
@@ -99,9 +99,9 @@ GitHub Actions runs the Swift package tests on Linux and builds the iPhone Simul
 | --- | --- |
 | Repository and product definition | Proposed in first foundation PR |
 | Domain models and synthetic unit tests | Proposed in first foundation PR |
-| GitHub CI | Portable Swift tests and iPhone Simulator build |
+| GitHub CI | Portable Swift tests and iPhone Simulator meal diary test |
 | UI kit and five-screen browser prototype | Available on the foundation branch for review |
-| SwiftUI app screens and local persistence | Native meal entry works for the current session. Persistence is planned. |
+| SwiftUI app screens and local persistence | Meals and estimates are available after relaunch. Individual meals can be deleted. |
 | Meal photography and recognition | Not started |
 | Nutrition composition integration | The native picker and Nutrition tab use the bundled USDA catalog. |
 | Device tests and App Store preparation | Not started |

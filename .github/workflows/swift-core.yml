@@ -33,7 +33,7 @@ jobs:
           swift test
 
   ios-build:
-    name: iOS Simulator build
+    name: iOS Simulator build and meal diary test
     runs-on: macos-15
     timeout-minutes: 15
     steps:
@@ -44,7 +44,7 @@ jobs:
         with:
           ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.ref }}
           persist-credentials: false
-      - name: Build the unsigned iOS app
+      - name: Test the unsigned iOS app
         env:
           EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
@@ -54,8 +54,8 @@ jobs:
           fi
           xcodebuild -version
           xcodebuild -project EatingKat.xcodeproj -scheme EatingKat -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath "$RUNNER_TEMP/EatingKat" CODE_SIGNING_ALLOWED=NO build
+            -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
+            -derivedDataPath "$RUNNER_TEMP/EatingKat" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO test
           app="$RUNNER_TEMP/EatingKat/Build/Products/Debug-iphonesimulator/EatingKat.app"
           test -x "$app/EatingKat"
           test -f "$app/eating-kat-master.png"

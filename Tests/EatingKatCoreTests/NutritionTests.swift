@@ -79,6 +79,24 @@ final class NutritionTests: XCTestCase {
         XCTAssertFalse(catalog.estimate(for: MealEntry(consumedAt: Date(), ingredients: [])).proteinGrams.isComplete)
     }
 
+    func testPortionEntryUsesLocalDecimalSeparators() {
+        let us = Locale(identifier: "en_US")
+        let france = Locale(identifier: "fr_FR")
+        let arabic = Locale(identifier: "ar_EG")
+
+        XCTAssertEqual(ConfirmedNutritionPortion(foodDataCentralID: 1, gramText: " 12.5 ", locale: us)?.grams, 12.5)
+        XCTAssertEqual(ConfirmedNutritionPortion(foodDataCentralID: 1, gramText: "12,5", locale: france)?.grams, 12.5)
+        XCTAssertEqual(ConfirmedNutritionPortion(foodDataCentralID: 1, gramText: "١٢٫٥", locale: arabic)?.grams, 12.5)
+        XCTAssertEqual(ConfirmedNutritionPortion(foodDataCentralID: 1, gramText: ".5", locale: us)?.grams, 0.5)
+    }
+
+    func testPortionEntryRejectsInvalidOrAmbiguousWeights() {
+        let us = Locale(identifier: "en_US")
+        for text in ["", " ", ".", "0", "-20", "12 g", "12.5.5", "1e3", "1,250", "NaN", "∞"] {
+            XCTAssertNil(ConfirmedNutritionPortion(foodDataCentralID: 1, gramText: text, locale: us), text)
+        }
+    }
+
     func testOldIngredientsDecodeAndConfirmedPortionsRoundTrip() throws {
         let previous = Data(#"{"id":"7F51E66D-066A-40DD-9411-30B0C451A62A","name":"Broccoli"}"#.utf8)
         let oldIngredient = try JSONDecoder().decode(ConfirmedIngredient.self, from: previous)

@@ -8,7 +8,7 @@
 
 Eating Kat is a privacy-first iOS food and symptom companion. Photograph a meal, confirm its ingredients, record what happens afterward, and explore patterns over time. The product is a personal diary and observational tool, **not a diagnostic device**.
 
-> Status: The foundation branch contains an iPhone SwiftUI target with Today, Meals, and Nutrition, plus a synthetic browser prototype for design review. Meal entry, nutrition display, camera capture, and local persistence are planned.
+> Status: The foundation branch contains an iPhone SwiftUI target with Today, Meals, and Nutrition, plus a synthetic browser prototype for design review. The native app logs meals and displays offline nutrition estimates for the current session. Camera capture and local persistence are planned.
 
 ## Review the browser prototype
 
@@ -22,7 +22,13 @@ Entries stay in memory and reset on reload. Use fictional entries. The prototype
 
 ## iPhone simulator
 
-Open `EatingKat.xcodeproj` in Xcode, select the shared **EatingKat** scheme and an iPhone simulator, then run. The target uses the local Swift package, the approved artwork, and the iOS 17 deployment minimum. Today opens first, and its **View meals** button leads to the Meals tab. Meals and Nutrition show their empty states.
+Open `EatingKat.xcodeproj` in Xcode, select the shared **EatingKat** scheme and an iPhone simulator, then run. The target uses the local Swift package, the approved artwork, and the iOS 17 deployment minimum. Today opens first, and its **View meals** button leads to the Meals tab.
+
+1. In **Meals**, tap **Log meal** and **Add ingredient**. Search the USDA catalog, select the record that matches what you ate, enter grams, and confirm.
+2. Use **Enter ingredient manually** for foods outside the catalog. Add the remaining ingredients and tap **Save meal**.
+3. Open **Nutrition** to see protein, fiber, and dietary iron estimates for the meal. Partial estimates show ingredient coverage.
+
+Native entries are kept in memory for this milestone and clear when the app restarts.
 
 GitHub Actions builds the same scheme without signing. The simulator build checks compilation and app bundle contents.
 
@@ -95,9 +101,9 @@ GitHub Actions runs the Swift package tests on Linux and builds the iPhone Simul
 | Domain models and synthetic unit tests | Proposed in first foundation PR |
 | GitHub CI | Portable Swift tests and iPhone Simulator build |
 | UI kit and five-screen browser prototype | Available on the foundation branch for review |
-| SwiftUI app screens and local persistence | Today, Meals, and Nutrition shells implemented. Meal entry and persistence planned. |
+| SwiftUI app screens and local persistence | Native meal entry works for the current session. Persistence is planned. |
 | Meal photography and recognition | Not started |
-| Nutrition composition integration | USDA catalog and estimates in Swift core. Native UI integration planned. |
+| Nutrition composition integration | The native picker and Nutrition tab use the bundled USDA catalog. |
 | Device tests and App Store preparation | Not started |
 
 The percentages for future progress tracking will come from explicit milestone evidence, rather than arbitrary estimates.

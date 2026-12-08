@@ -23,3 +23,13 @@ Only change the mascot, wordmark, overall style or primary palette after explici
 
 ## Shared design system
 Use `assets/brand/tokens.json` as the canonical palette and `Sources/EatingKatCore/BrandPalette.swift` for Swift consumers. Use cream surfaces, ink text, blush accents, rose decoration and white cards. Rose and blush are not default text colors. Use dark semantic warning/error colors and text labels; never rely on color alone. SwiftUI views can use `EatingKatTheme` from the `EatingKatUI` library.
+
+## Approved interface design and copy
+
+The five-screen Eating Kat prototype was approved on December 8, 2026. Use the [approved revision](https://github.com/katiale902/eatingkat/tree/8f638fd93d59d8043ade3d8788a56540947b1d3de455bfe6d5694c4958a3ce35/prototype) as the reference for Today, Meals, Symptoms, Nutrition, and Insights.
+
+- Keep the approved logo at its original 3:2 aspect ratio and retain the shared brand tokens and visual style.
+- Preserve **Eat. Notice. Understand.** and the Today introduction, **A food diary for noticing how you feel.** Use **Check in** for both symptom and symptom-free entries.
+- Keep labels direct and supportive. Describe nutrition as estimates and symptom timing as an observation. Keep emergency instructions clear.
+
+Use this baseline for future design and copy work. Ask for review before changing the approved visuals, tagline, or core interface wording.

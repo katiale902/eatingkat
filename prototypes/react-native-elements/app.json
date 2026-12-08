@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "Eating Kat UI Spike",
+    "slug": "eatingkat-rne-spike",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "web": {
+      "name": "Eating Kat UI Spike"
+    }
+  }
+}

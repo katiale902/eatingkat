@@ -27,12 +27,28 @@ private final class StoredMeal {
     }
 }
 
+@Model
+private final class StoredSymptom {
+    @Attribute(.unique) var id: UUID
+    var data: Data
+    init(entry: SymptomEntry) throws {
+        id = entry.id
+        data = try JSONEncoder().encode(entry)
+    }
+    func entry() throws -> SymptomEntry {
+        try JSONDecoder().decode(SymptomEntry.self, from: data)
+    }
+}
+
 @MainActor
 @Observable
 final class LocalStore {
     private let container: ModelContainer
     private let context: ModelContext
     private(set) var meals: [MealEntry]
+    private let symptomContainer: ModelContainer
+    private let symptomContext: ModelContext
+    private(set) var symptoms: [SymptomEntry]
 
     static func open() throws -> LocalStore {
         let support = try FileManager.default.url(
@@ -65,10 +81,21 @@ final class LocalStore {
             cloudKitDatabase: .none
         )
         let container = try ModelContainer(for: schema, configurations: [configuration])
-        return try LocalStore(container: container)
+        let symptomSchema = Schema([StoredSymptom.self])
+        let symptomConfiguration = ModelConfiguration(
+            "SymptomDiary", schema: symptomSchema,
+            url: directory.appendingPathComponent("symptoms.store"), cloudKitDatabase: .none
+        )
+        let symptomContainer = try ModelContainer(for: symptomSchema, configurations: [symptomConfiguration])
+        return try LocalStore(container: container, symptomContainer: symptomContainer)
     }
 
-    private init(container: ModelContainer) throws {
+    private init(container: ModelContainer, symptomContainer: ModelContainer) throws {
+        self.symptomContainer = symptomContainer
+        let symptomContext = ModelContext(symptomContainer)
+        symptomContext.autosaveEnabled = false
+        self.symptomContext = symptomContext
+        symptoms = try symptomContext.fetch(FetchDescriptor<StoredSymptom>()).map { try $0.entry() }.sorted { $0.startedAt > $1.startedAt }
         self.container = container
         let context = ModelContext(container)
         context.autosaveEnabled = false
@@ -105,5 +132,23 @@ final class LocalStore {
             throw error
         }
         meals.removeAll { $0.id == id }
+    }
+
+    func save(_ symptom: SymptomEntry) throws {
+        symptomContext.insert(try StoredSymptom(entry: symptom))
+        do { try symptomContext.save() }
+        catch { symptomContext.rollback(); throw error }
+        symptoms.removeAll { $0.id == symptom.id }
+        symptoms.append(symptom)
+        symptoms.sort { $0.startedAt > $1.startedAt }
+    }
+
+    func delete(_ symptom: SymptomEntry) throws {
+        let id = symptom.id
+        let matches = try symptomContext.fetch(FetchDescriptor<StoredSymptom>(predicate: #Predicate { $0.id == id }))
+        for match in matches { symptomContext.delete(match) }
+        do { try symptomContext.save() }
+        catch { symptomContext.rollback(); throw error }
+        symptoms.removeAll { $0.id == id }
     }
 }

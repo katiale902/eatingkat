@@ -27,11 +27,15 @@ jobs:
     steps:
       - name: Checkout trusted main branch
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        env:
+          GIT_DEFAULT_HASH: sha256
         with:
           ref: main
           persist-credentials: true
       - name: Generate main-branch milestone score
-        run: python3 scripts/progress.py
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_*.py'
+          python3 scripts/progress.py
         env:
           GH_TOKEN: ${{ github.token }}
           PROGRESS_REF: main

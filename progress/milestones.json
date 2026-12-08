@@ -17,7 +17,9 @@
       "title": "Approved branding documented",
       "weight": 5,
       "evidence": [
-        "docs/BRAND.md"
+        "docs/BRAND.md",
+        "assets/brand/eating-kat-master.png",
+        "assets/brand/tokens.json"
       ]
     },
     {
@@ -45,8 +47,10 @@
       "weight": 15,
       "evidence": [
         "EatingKatApp/EatingKatApp.swift",
-        "EatingKatApp/Views/DiaryView.swift"
-      ]
+        "EatingKatApp/Views/DiaryTabs.swift",
+        "EatingKatApp/Views/SymptomEntryForm.swift"
+      ],
+      "requiredCheck": "ios-build"
     },
     {
       "id": "storage",
@@ -54,8 +58,10 @@
       "weight": 10,
       "evidence": [
         "EatingKatApp/Storage/LocalStore.swift",
-        "EatingKatAppUITests/MealPersistenceTests.swift"
-      ]
+        "EatingKatAppUITests/MealPersistenceTests.swift",
+        "EatingKatApp/Storage/SymptomStore.swift"
+      ],
+      "requiredCheck": "ios-build"
     },
     {
       "id": "recognition",
@@ -73,7 +79,8 @@
       "evidence": [
         "Sources/EatingKatCore/Nutrition.swift",
         "Tests/EatingKatCoreTests/NutritionTests.swift"
-      ]
+      ],
+      "requiredCheck": "unit-tests"
     },
     {
       "id": "insights",

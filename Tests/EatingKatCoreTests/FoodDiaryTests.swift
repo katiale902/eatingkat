@@ -64,6 +64,18 @@ final class FoodDiaryTests: XCTestCase {
         XCTAssertNil(SymptomEntry(startedAt: baseline, symptomName: " ", severity: 3))
     }
 
+    func testDecodedSymptomValidation() throws {
+        let valid = try XCTUnwrap(SymptomEntry(startedAt: baseline, symptomName: "Hives", severity: 2))
+        let encoded = try JSONEncoder().encode(valid)
+        XCTAssertEqual(try JSONDecoder().decode(SymptomEntry.self, from: encoded), valid)
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        object["severity"] = 99
+        XCTAssertThrowsError(try JSONDecoder().decode(SymptomEntry.self, from: JSONSerialization.data(withJSONObject: object)))
+        object["severity"] = 2
+        object["symptomName"] = " "
+        XCTAssertThrowsError(try JSONDecoder().decode(SymptomEntry.self, from: JSONSerialization.data(withJSONObject: object)))
+    }
+
     func testInvalidTimeWindowIsRejected() {
         XCTAssertEqual(FoodPatternSummary.observations(
             meals: [], symptoms: [], followUpHours: -.infinity

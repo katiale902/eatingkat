@@ -24,3 +24,5 @@ The score is refreshed automatically after the progress workflow lands on main a
 ## Foundation branch review
 
 The UI kit and five-screen browser prototype are available for review. See [prototype review status and checks](REVIEW.md). The published production score is calculated separately.
+
+The native iPhone target includes the Today, Meals, and Nutrition tabs. See the [simulator instructions](../README.md#iphone-simulator). Meal logging, live nutrient estimates, and local storage are pending.

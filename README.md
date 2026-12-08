@@ -8,7 +8,7 @@
 
 Eating Kat is a privacy-first iOS food and symptom companion. Photograph a meal, confirm its ingredients, record what happens afterward, and explore patterns over time. The product is a personal diary and observational tool, **not a diagnostic device**.
 
-> Status: The foundation branch contains a SwiftUI component library and a synthetic browser prototype for design review. Native app screens, camera capture, and local persistence are planned.
+> Status: The foundation branch contains an iPhone SwiftUI target with Today, Meals, and Nutrition, plus a synthetic browser prototype for design review. Meal entry, nutrition display, camera capture, and local persistence are planned.
 
 ## Review the browser prototype
 
@@ -19,6 +19,12 @@ With a copy of the repository, open [prototype/index.html](prototype/index.html)
 3. Open **Nutrition** and **Insights** to change the day or time window. Use **Restore sample entries** to reset the demo.
 
 Entries stay in memory and reset on reload. Use fictional entries. The prototype has zero external dependencies, no data upload and no persistent browser storage.
+
+## iPhone simulator
+
+Open `EatingKat.xcodeproj` in Xcode, select the shared **EatingKat** scheme and an iPhone simulator, then run. The target uses the local Swift package, the approved artwork, and the iOS 17 deployment minimum. Today opens first, and its **View meals** button leads to the Meals tab. Meals and Nutrition show their empty states.
+
+GitHub Actions builds the same scheme without signing. The simulator build checks compilation and app bundle contents.
 
 ## SwiftUI UI kit
 
@@ -57,19 +63,21 @@ The browser components mirror the same token values and interaction patterns in 
 ## Repository layout
 
 ```text
+EatingKat.xcodeproj/     Native iOS project and shared scheme
+EatingKatApp/           SwiftUI app entry point and tab screens
 Sources/EatingKatCore/   Pure Swift domain models and observational summary
 Sources/EatingKatUI/     Reusable native SwiftUI components
 prototype/              Browser-only design review with synthetic fixtures
 assets/brand/           Approved master PNG and canonical tokens
 Tests/EatingKatCoreTests/ Synthetic unit tests only
 docs/                     Product, safety, branding and privacy decisions
-.github/workflows/        Portable Swift package CI
+.github/workflows/        Swift package and simulator CI
 Package.swift             Standalone Swift package for CI and reusable app logic
 ```
 
 ## Development without a local Mac
 
-GitHub is our source of truth while a Mac is unavailable. GitHub Actions can run Swift package tests on Linux, subject to runner availability and account billing. **Linux package CI is not an iOS app build.** The real SwiftUI application, photo capture and device permissions will need an Apple-compatible build/test environment in a later phase.
+GitHub Actions runs the Swift package tests on Linux and builds the iPhone Simulator target on macOS, subject to runner availability and account billing. Interactive simulator and device testing are separate checks.
 
 ## Security and data-handling rules
 
@@ -85,9 +93,9 @@ GitHub is our source of truth while a Mac is unavailable. GitHub Actions can run
 | --- | --- |
 | Repository and product definition | Proposed in first foundation PR |
 | Domain models and synthetic unit tests | Proposed in first foundation PR |
-| GitHub CI | Configured; execution pending |
+| GitHub CI | Portable Swift tests and iPhone Simulator build |
 | UI kit and five-screen browser prototype | Available on the foundation branch for review |
-| SwiftUI app screens and local persistence | Planned |
+| SwiftUI app screens and local persistence | Today, Meals, and Nutrition shells implemented. Meal entry and persistence planned. |
 | Meal photography and recognition | Not started |
 | Nutrition composition integration | USDA catalog and estimates in Swift core. Native UI integration planned. |
 | Device tests and App Store preparation | Not started |

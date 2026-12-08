@@ -18,6 +18,7 @@ struct MealEntryForm: View {
     @State private var preview: UIImage?
     @State private var photoFailed = false
     @State private var candidate = ""
+    @StateObject private var voice = EnglishMealSpeechRecorder()
 
     var body: some View {
         NavigationStack {
@@ -55,6 +56,29 @@ struct MealEntryForm: View {
                     }
                     Text("Photo review is manual for now. Photos are not saved in the diary or sent to an Eating Kat server. Hidden ingredients and allergens cannot be determined from an image.")
                         .font(.footnote)
+                }
+
+                Section("Describe meal aloud (English)") {
+                    if voice.isRecording {
+                        Label("Listening on this device", systemImage: "waveform")
+                            .foregroundStyle(.secondary)
+                    }
+                    Button {
+                        if voice.isRecording { voice.stop() }
+                        else { Task { await voice.start() } }
+                    } label: {
+                        Label(voice.isRecording ? "Stop recording" : "Start English dictation",
+                              systemImage: voice.isRecording ? "stop.circle" : "mic")
+                    }
+                    .accessibilityIdentifier("meal-voice-toggle")
+                    TextField("Review or edit what you said", text: $voice.transcript, axis: .vertical)
+                        .lineLimit(2...5)
+                        .accessibilityIdentifier("meal-voice-transcript")
+                    Text("The transcript is a temporary draft. To log the meal, add each food under Ingredients and confirm it. Audio is not saved. Dictation is available only when on-device English recognition is supported.")
+                        .font(.footnote)
+                    if let issue = voice.message {
+                        Text(issue).font(.footnote).foregroundStyle(.secondary)
+                    }
                 }
 
                 Section("Ingredients") {
@@ -128,6 +152,7 @@ struct MealEntryForm: View {
             }
         }
         .tint(EatingKatTheme.accentText)
+        .onDisappear { voice.stop() }
     }
 }
 

@@ -7,6 +7,7 @@ struct DiaryTabs: View {
     private enum Tab: Hashable {
         case today
         case meals
+        case symptoms
         case nutrition
     }
 
@@ -33,6 +34,12 @@ struct DiaryTabs: View {
             }
             .tabItem { Label("Meals", systemImage: "fork.knife") }
             .tag(Tab.meals)
+
+            screen("Symptoms") {
+                SymptomDiaryView(store: store)
+            }
+            .tabItem { Label("Symptoms", systemImage: "waveform.path.ecg") }
+            .tag(Tab.symptoms)
 
             screen("Nutrition") {
                 nutrition
@@ -192,6 +199,106 @@ struct DiaryTabs: View {
             .navigationTitle(title)
             .toolbarBackground(EatingKatTheme.cream, for: .navigationBar, .tabBar)
             .toolbarBackground(.visible, for: .navigationBar, .tabBar)
+        }
+    }
+}
+
+
+private struct SymptomDiaryView: View {
+    let store: LocalStore
+    @State private var showingForm = false
+    @State private var pendingDeletion: SymptomEntry?
+    @State private var confirmingDeletion = false
+    @State private var failed = false
+
+    var body: some View {
+        DiaryCard {
+            Text("How are you feeling?")
+        } content: {
+            Button("Log symptom") { showingForm = true }
+                .buttonStyle(DiaryButtonStyle())
+                .accessibilityIdentifier("log-symptom")
+            if store.symptoms.isEmpty {
+                Text("No symptoms recorded yet.")
+            }
+            ForEach(store.symptoms) { symptom in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(symptom.symptomName).fontWeight(.semibold)
+                    Text(symptom.startedAt, format: .dateTime.month().day().hour().minute())
+                    Text("Severity: \(symptom.severity) of 5")
+                    if !symptom.notes.isEmpty { Text(symptom.notes) }
+                    Button("Delete symptom", role: .destructive) {
+                        pendingDeletion = symptom
+                        confirmingDeletion = true
+                    }
+                }
+                .accessibilityIdentifier("symptom-entry")
+            }
+            Text("If you have trouble breathing, throat swelling or faintness, seek emergency help immediately. This diary is not a diagnosis.")
+                .font(.footnote)
+        }
+        .sheet(isPresented: $showingForm) {
+            SymptomEntryForm(onSave: store.save)
+        }
+        .confirmationDialog("Delete this symptom?", isPresented: $confirmingDeletion, presenting: pendingDeletion) { symptom in
+            Button("Delete symptom", role: .destructive) {
+                do { try store.delete(symptom) }
+                catch { failed = true }
+            }
+        }
+        .alert("Could not delete symptom", isPresented: $failed) {
+            Button("OK", role: .cancel) {}
+        }
+    }
+}
+
+private struct SymptomEntryForm: View {
+    let onSave: (SymptomEntry) throws -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = "Stomach pain"
+    @State private var customName = ""
+    @State private var startedAt = Date()
+    @State private var severity = 1
+    @State private var notes = ""
+    @State private var failed = false
+    private let choices = ["Stomach pain", "Hives", "Bloating", "Nausea", "Other"]
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Picker("Symptom", selection: $name) {
+                    ForEach(choices, id: \.self) { Text($0) }
+                }
+                if name == "Other" {
+                    TextField("Symptom name", text: $customName)
+                }
+                DatePicker("Started at", selection: $startedAt, in: ...Date())
+                Picker("Severity (self-reported)", selection: $severity) {
+                    ForEach(1...5, id: \.self) { value in
+                        Text(value == 1 ? "1 – Mild" : value == 5 ? "5 – Severe" : String(value)).tag(value)
+                    }
+                }
+                TextField("Optional notes", text: $notes, axis: .vertical)
+                Text("Severity is your own description, not a medical assessment. Seek emergency help for breathing difficulty, throat swelling or faintness.")
+                    .font(.footnote)
+            }
+            .navigationTitle("Log symptom")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save symptom") {
+                        guard let entry = SymptomEntry(startedAt: startedAt, symptomName: name == "Other" ? customName : name, severity: severity, notes: notes) else { return }
+                        do { try onSave(entry); dismiss() }
+                        catch { failed = true }
+                    }
+                    .disabled(name == "Other" && customName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+            .alert("Could not save symptom", isPresented: $failed) {
+                Button("OK", role: .cancel) {}
+            }
         }
     }
 }

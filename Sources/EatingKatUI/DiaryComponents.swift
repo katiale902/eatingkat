@@ -13,7 +13,7 @@ public enum EatingKatTheme {
     public static let errorText = color(BrandPalette.errorText)
 
     static let inset: CGFloat = 16
-    static let radius: CGFloat = 20
+    static let radius: CGFloat = 22
     static let minimumTarget: CGFloat = 44
 
     private static func color(_ hex: Int) -> Color {
@@ -68,17 +68,21 @@ public struct DiaryButtonStyle: ButtonStyle {
     }
 
     public func makeBody(configuration: Configuration) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 12)
+        let shape = Capsule()
+        let isDestructive = configuration.role == .destructive
+        let isPrimary = kind == .primary && !isDestructive
+        let foreground = isDestructive ? EatingKatTheme.errorText : (isPrimary ? EatingKatTheme.ink : EatingKatTheme.accentText)
+
         configuration.label
             .font(.system(.body, design: .rounded, weight: .semibold))
             .multilineTextAlignment(.center)
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
             .frame(minWidth: EatingKatTheme.minimumTarget, minHeight: EatingKatTheme.minimumTarget)
-            .foregroundStyle(kind == .primary ? EatingKatTheme.white : EatingKatTheme.accentText)
-            .background(kind == .primary ? EatingKatTheme.ink : EatingKatTheme.white, in: shape)
+            .foregroundStyle(foreground)
+            .background(isPrimary ? EatingKatTheme.blush : EatingKatTheme.cream, in: shape)
             .overlay {
-                shape.strokeBorder(kind == .primary ? Color.clear : EatingKatTheme.accentText)
+                shape.strokeBorder(isPrimary ? EatingKatTheme.accentText : foreground)
                     .allowsHitTesting(false)
             }
             .contentShape(shape)

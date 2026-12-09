@@ -29,6 +29,31 @@ struct MealEntryForm: View {
                     DatePicker("Date and time", selection: $consumedAt)
                 }
 
+                Section("Ingredients") {
+                    if ingredients.isEmpty {
+                        Text("Confirm at least one ingredient to save.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(ingredients) { ingredient in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(ingredient.name)
+                            if let portion = ingredient.nutritionPortion {
+                                Text("\(portion.grams, format: .number) g")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .onDelete { ingredients.remove(atOffsets: $0) }
+
+                    NavigationLink {
+                        IngredientPicker(catalog: catalog) { ingredients.append($0) }
+                    } label: {
+                        Text("Add ingredient")
+                    }
+                }
+
                 Section("Meal photo (optional)") {
                     PhotosPicker(selection: $photoItem, matching: .images, photoLibrary: .shared()) {
                         Label("Choose meal photo", systemImage: "photo")
@@ -54,7 +79,9 @@ struct MealEntryForm: View {
                         .disabled(FoodSuggestion(label: candidate) == nil)
                     }
                     if photoFailed {
-                        Text("Could not open this photo. You can still log your meal manually.")
+                        DiaryNotice(.warning) {
+                            Text("Could not open this photo. You can still log your meal manually.")
+                        }
                     }
                     Text("Photo review is manual for now. Photos are not saved in the diary or sent to an Eating Kat server. Hidden ingredients and allergens cannot be determined from an image.")
                         .font(.footnote)
@@ -80,27 +107,7 @@ struct MealEntryForm: View {
                     Text("The transcript is a temporary draft. To log the meal, add each food under Ingredients and confirm it. Audio is not saved. Dictation is available only when on-device English recognition is supported.")
                         .font(.footnote)
                     if let issue = voice.message {
-                        Text(issue).font(.footnote).foregroundStyle(.secondary)
-                    }
-                }
-
-                Section("Ingredients") {
-                    ForEach(ingredients) { ingredient in
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(ingredient.name)
-                            if let portion = ingredient.nutritionPortion {
-                                Text("\(portion.grams, format: .number) g")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                    .onDelete { ingredients.remove(atOffsets: $0) }
-
-                    NavigationLink {
-                        IngredientPicker(catalog: catalog) { ingredients.append($0) }
-                    } label: {
-                        Text("Add ingredient")
+                        DiaryNotice(.warning) { Text(issue) }
                     }
                 }
             }

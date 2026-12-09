@@ -9,7 +9,6 @@ final class MealPersistenceTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = [
             "-eatingKatUITestStore", UUID().uuidString,
-            "-hasCompletedWelcome", "NO",
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US"
         ]
@@ -63,7 +62,7 @@ final class MealPersistenceTests: XCTestCase {
 
         app.terminate()
         app.launch()
-        completeWelcomeIfNeeded(in: app)
+        XCTAssertTrue(app.tabBars.buttons["Meals"].waitForExistence(timeout: 10), app.debugDescription)
         selectTab("Meals", in: app)
         XCTAssertTrue(app.staticTexts["No meals logged yet."].waitForExistence(timeout: 10))
         XCTAssertFalse(element("meal-log-entry", in: app).exists)

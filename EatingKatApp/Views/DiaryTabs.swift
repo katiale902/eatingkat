@@ -71,7 +71,7 @@ struct DiaryTabs: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This permanently removes all meals, symptom entries and their nutrition and timeline views from this device, and clears your nickname. This cannot be undone.")
+            Text("This permanently removes all meals, symptom entries, check-ins and their nutrition and timeline views from this device, and clears your nickname. This cannot be undone.")
         }
         .alert("Diary erase incomplete", isPresented: $eraseFailed) {
             Button("OK", role: .cancel) {}
@@ -81,7 +81,7 @@ struct DiaryTabs: View {
         .alert("Diary erased", isPresented: $erased) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("Your meals, symptoms and nickname have been cleared from this device.")
+            Text("Your meals, symptoms, check-ins and nickname have been cleared from this device.")
         }
         .sheet(isPresented: $isLoggingMeal) {
             MealEntryForm(catalog: catalog, onSave: store.save)
@@ -230,7 +230,7 @@ struct DiaryTabs: View {
             }
             .buttonStyle(DiaryButtonStyle(.secondary))
             .accessibilityIdentifier("erase-diary")
-            Text("Permanently delete all saved meals and symptoms, and clear your nickname. This cannot be undone.")
+            Text("Permanently delete all saved meals, symptoms and check-ins, and clear your nickname. This cannot be undone.")
                 .font(.footnote)
 
             Button("View meals") {
@@ -264,6 +264,10 @@ struct DiaryTabs: View {
 private struct SymptomDiaryView: View {
     let store: LocalStore
     @State private var showingForm = false
+    @State private var showingCheckIn = false
+    @State private var checkInToDelete: SymptomFreeCheckIn?
+    @State private var confirmingCheckInDeletion = false
+    @State private var checkInDeleteFailed = false
     @State private var pendingDeletion: SymptomEntry?
     @State private var confirmingDeletion = false
     @State private var failed = false
@@ -275,6 +279,20 @@ private struct SymptomDiaryView: View {
             Button("Log symptom") { showingForm = true }
                 .buttonStyle(DiaryButtonStyle())
                 .accessibilityIdentifier("log-symptom")
+            Button("Record symptom-free period") { showingCheckIn = true }
+                .buttonStyle(DiaryButtonStyle(.secondary))
+                .accessibilityIdentifier("log-check-in")
+            ForEach(Array(store.checkIns.enumerated()), id: \.offset) { _, entry in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Symptom-free period").fontWeight(.semibold)
+                    Text(entry.start, format: .dateTime.month().day().hour().minute())
+                    Text(entry.end, format: .dateTime.month().day().hour().minute())
+                    Button("Delete check-in", role: .destructive) {
+                        checkInToDelete = entry
+                        confirmingCheckInDeletion = true
+                    }
+                }
+            }
             if store.symptoms.isEmpty {
                 Text("No symptoms recorded yet.")
             }
@@ -294,6 +312,18 @@ private struct SymptomDiaryView: View {
             Text("If you have trouble breathing, throat swelling or faintness, seek emergency help immediately. This diary is not a diagnosis.")
                 .font(.footnote)
         }
+        .sheet(isPresented: $showingCheckIn) {
+            SymptomFreeForm(onSave: store.saveCheckIn)
+        }
+        .confirmationDialog("Delete this check-in?", isPresented: $confirmingCheckInDeletion, presenting: checkInToDelete) { entry in
+            Button("Delete check-in", role: .destructive) {
+                do { try store.deleteCheckIn(entry) }
+                catch { checkInDeleteFailed = true }
+            }
+        }
+        .alert("Could not delete check-in", isPresented: $checkInDeleteFailed) {
+            Button("OK", role: .cancel) {}
+        }
         .sheet(isPresented: $showingForm) {
             SymptomEntryForm(onSave: store.save)
         }
@@ -305,6 +335,43 @@ private struct SymptomDiaryView: View {
         }
         .alert("Could not delete symptom", isPresented: $failed) {
             Button("OK", role: .cancel) {}
+        }
+    }
+}
+
+private struct SymptomFreeForm: View {
+    let onSave: (SymptomFreeCheckIn) throws -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var start = Date().addingTimeInterval(-3600)
+    @State private var end = Date()
+    @State private var failed = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Text("Choose a period you remember being symptom-free. Leave uncertain periods unrecorded.")
+                DatePicker("From", selection: $start, in: ...Date())
+                DatePicker("Until", selection: $end, in: ...Date())
+                Text("Choose an elapsed period of up to 25 hours. This is a personal observation, not a medical finding.")
+                    .font(.footnote)
+            }
+            .navigationTitle("Symptom-free check-in")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save check-in") {
+                        guard let entry = SymptomFreeCheckIn(start: start, end: end, recordedAt: Date()) else { return }
+                        do { try onSave(entry); dismiss() }
+                        catch { failed = true }
+                    }
+                    .disabled(SymptomFreeCheckIn(start: start, end: end, recordedAt: Date()) == nil)
+                }
+            }
+            .alert("Could not save check-in", isPresented: $failed) {
+                Button("OK", role: .cancel) {}
+            }
         }
     }
 }
@@ -364,6 +431,51 @@ private struct SymptomEntryForm: View {
 private struct MealSymptomInsights: View {
     let store: LocalStore
     var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            TimelineView(.periodic(from: .now, by: 60)) { timeline in
+                let observations = store.meals.map { meal in
+                    MealFollowUp.status(for: meal, symptoms: store.symptoms,
+                                        checkIns: store.checkIns, asOf: timeline.date)
+                }
+                DiaryCard {
+                    Text("Meal follow-up coverage")
+                } content: {
+                    Text("Recorded observations during the 24 hours after each meal. These are not allergy risks or evidence that a food is safe.")
+                        .font(.footnote)
+                    Text("Symptoms reported: \(observations.filter { $0 == .reportedSymptom }.count)")
+                    Text("Explicitly symptom-free: \(observations.filter { $0 == .explicitlySymptomFree }.count)")
+                    Text("Unknown or incomplete: \(observations.filter { $0 == .unknown }.count)")
+                    if store.meals.isEmpty {
+                        Text("Log a meal to see its follow-up.")
+                    }
+                    ForEach(store.meals) { meal in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(meal.consumedAt, format: .dateTime.month().day().hour().minute())
+                                .font(.subheadline.weight(.semibold))
+                            Text(meal.ingredients.map(\.name).joined(separator: " · "))
+                            Text(followUpLabel(MealFollowUp.status(for: meal, symptoms: store.symptoms,
+                                checkIns: store.checkIns, asOf: timeline.date)))
+                                .font(.footnote)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                    Text("A symptom may follow multiple meals. Missing observations are not symptom-free periods.")
+                        .font(.footnote)
+                }
+            }
+            precedingMeals
+        }
+    }
+
+    private func followUpLabel(_ status: MealFollowUpStatus) -> String {
+        switch status {
+        case .reportedSymptom: return "Symptoms reported"
+        case .explicitlySymptomFree: return "Explicitly symptom-free"
+        case .unknown: return "Unknown or incomplete"
+        }
+    }
+
+    private var precedingMeals: some View {
         DiaryCard {
             Text("Meals before symptoms")
         } content: {

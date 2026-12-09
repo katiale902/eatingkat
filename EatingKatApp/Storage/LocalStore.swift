@@ -40,6 +40,19 @@ private final class StoredSymptom {
     }
 }
 
+@Model
+private final class StoredCheckIn {
+    @Attribute(.unique) var id: UUID
+    var start: Date
+    var end: Date
+
+    init(start: Date, end: Date) {
+        id = UUID()
+        self.start = start
+        self.end = end
+    }
+}
+
 @MainActor
 @Observable
 final class LocalStore {
@@ -49,6 +62,7 @@ final class LocalStore {
     private let symptomContainer: ModelContainer
     private let symptomContext: ModelContext
     private(set) var symptoms: [SymptomEntry]
+    private(set) var checkIns: [SymptomFreeCheckIn]
 
     static func open() throws -> LocalStore {
         let support = try FileManager.default.url(
@@ -82,7 +96,7 @@ final class LocalStore {
             cloudKitDatabase: .none
         )
         let container = try ModelContainer(for: schema, configurations: [configuration])
-        let symptomSchema = Schema([StoredSymptom.self])
+        let symptomSchema = Schema([StoredSymptom.self, StoredCheckIn.self])
         let symptomConfiguration = ModelConfiguration(
             "SymptomDiary", schema: symptomSchema,
             url: directory.appendingPathComponent("symptoms.store"), cloudKitDatabase: .none
@@ -113,6 +127,9 @@ final class LocalStore {
         symptomContext.autosaveEnabled = false
         self.symptomContext = symptomContext
         symptoms = try symptomContext.fetch(FetchDescriptor<StoredSymptom>()).map { try $0.entry() }.sorted { $0.startedAt > $1.startedAt }
+        checkIns = try symptomContext.fetch(FetchDescriptor<StoredCheckIn>()).compactMap {
+            SymptomFreeCheckIn(start: $0.start, end: $0.end, recordedAt: Date())
+        }.sorted { $0.end > $1.end }
         self.container = container
         let context = ModelContext(container)
         context.autosaveEnabled = false
@@ -169,12 +186,32 @@ final class LocalStore {
         symptoms.removeAll { $0.id == id }
     }
 
+    func saveCheckIn(_ entry: SymptomFreeCheckIn) throws {
+        symptomContext.insert(StoredCheckIn(start: entry.start, end: entry.end))
+        do { try symptomContext.save() }
+        catch { symptomContext.rollback(); throw error }
+        checkIns.append(entry)
+        checkIns.sort { $0.end > $1.end }
+    }
+
+    func deleteCheckIn(_ entry: SymptomFreeCheckIn) throws {
+        let records = try symptomContext.fetch(FetchDescriptor<StoredCheckIn>())
+        for record in records where record.start == entry.start && record.end == entry.end {
+            symptomContext.delete(record)
+        }
+        do { try symptomContext.save() }
+        catch { symptomContext.rollback(); throw error }
+        checkIns.removeAll { $0 == entry }
+    }
+
     /// Erases both local diary stores. Persisted deletions are verified before
     /// updating the visible snapshots. If a save fails, the error is surfaced
     /// and the user must retry rather than seeing a false success.
     func eraseDiary() throws {
         let storedMeals = try context.fetch(FetchDescriptor<StoredMeal>())
         let storedSymptoms = try symptomContext.fetch(FetchDescriptor<StoredSymptom>())
+        let storedCheckIns = try symptomContext.fetch(FetchDescriptor<StoredCheckIn>())
+        for checkIn in storedCheckIns { symptomContext.delete(checkIn) }
         for meal in storedMeals { context.delete(meal) }
         for symptom in storedSymptoms { symptomContext.delete(symptom) }
 
@@ -191,11 +228,13 @@ final class LocalStore {
         }
         let remainingMeals = try context.fetch(FetchDescriptor<StoredMeal>())
         let remainingSymptoms = try symptomContext.fetch(FetchDescriptor<StoredSymptom>())
-        guard remainingMeals.isEmpty && remainingSymptoms.isEmpty else {
+        let remainingCheckIns = try symptomContext.fetch(FetchDescriptor<StoredCheckIn>())
+        guard remainingMeals.isEmpty && remainingSymptoms.isEmpty && remainingCheckIns.isEmpty else {
             throw DiaryErasureError.recordsRemain
         }
         meals = []
         symptoms = []
+        checkIns = []
     }
 
     enum DiaryErasureError: LocalizedError {

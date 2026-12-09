@@ -139,6 +139,19 @@ struct DiaryTabs: View {
     private var nutrition: some View {
         VStack(alignment: .leading, spacing: 16) {
             if let catalog, !store.meals.isEmpty {
+                TimelineView(.periodic(from: .now, by: 60)) { timeline in
+                    let summary = catalog.recentWeek(meals: store.meals, asOf: timeline.date, calendar: .autoupdatingCurrent)
+                    DiaryCard {
+                        Text("Last 7 calendar days")
+                    } content: {
+                        Text("\(summary.mealCount) recorded meals")
+                        nutrientEstimate("Protein", identifier: "weekly-protein", estimate: summary.nutrients.proteinGrams, unit: "g")
+                        nutrientEstimate("Fiber", identifier: "weekly-fiber", estimate: summary.nutrients.fiberGrams, unit: "g")
+                        nutrientEstimate("Dietary iron", identifier: "weekly-iron", estimate: summary.nutrients.ironMilligrams, unit: "mg")
+                        Text("Recorded food only, including today so far. Missing meals are unknown. These totals cannot establish nutrient deficiency.")
+                            .font(.footnote)
+                    }
+                }
                 ForEach(store.meals) { meal in
                     let estimate = catalog.estimate(for: meal)
                     DiaryCard {

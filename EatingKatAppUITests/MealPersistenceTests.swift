@@ -70,6 +70,42 @@ final class MealPersistenceTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Log a meal to see estimates."].waitForExistence(timeout: 10))
     }
 
+
+    func testEraseAllDiaryRecordsSurvivesRelaunch() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-eatingKatUITestStore", UUID().uuidString,
+            "-AppleLanguages", "(en)",
+            "-AppleLocale", "en_US"
+        ]
+        app.launch()
+        completeWelcomeIfNeeded(in: app)
+
+        selectTab("Symptoms", in: app)
+        tap(app.buttons["log-symptom"])
+        tap(app.buttons["Save symptom"])
+        XCTAssertTrue(app.otherElements["symptom-entry"].waitForExistence(timeout: 10)
+            || app.staticTexts["Stomach pain"].waitForExistence(timeout: 10))
+
+        selectTab("Today", in: app)
+        tap(app.buttons["erase-diary"])
+        tap(app.buttons["Erase all meals and symptoms"])
+        if app.alerts["Diary erased"].exists { tap(app.alerts.buttons["OK"]) }
+
+        selectTab("Symptoms", in: app)
+        XCTAssertTrue(app.staticTexts["No symptoms recorded yet."].waitForExistence(timeout: 10))
+        selectTab("Meals", in: app)
+        XCTAssertTrue(app.staticTexts["No meals logged yet."].waitForExistence(timeout: 10))
+
+        app.terminate()
+        app.launch()
+        completeWelcomeIfNeeded(in: app)
+        selectTab("Symptoms", in: app)
+        XCTAssertTrue(app.staticTexts["No symptoms recorded yet."].waitForExistence(timeout: 10))
+        selectTab("Meals", in: app)
+        XCTAssertTrue(app.staticTexts["No meals logged yet."].waitForExistence(timeout: 10))
+    }
+
     private func completeWelcomeIfNeeded(in app: XCUIApplication) {
         let welcome = app.buttons["welcome-continue"]
         let meals = app.tabBars.buttons["Meals"]

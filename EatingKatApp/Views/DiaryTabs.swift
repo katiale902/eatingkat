@@ -477,6 +477,14 @@ private struct MealSymptomInsights: View {
                 }
             }
             precedingMeals
+            DiaryCard {
+                Text("Share with your clinician")
+            } content: {
+                NavigationLink("Preview diary report") {
+                    ClinicianReportPreview(store: store)
+                }
+                Text("Review sensitive information before sharing. No report is sent automatically.").font(.footnote)
+            }
         }
     }
 
@@ -516,5 +524,33 @@ private struct MealSymptomInsights: View {
             Text("Unrecorded meals and symptoms are unknown. Do not deliberately eat a suspected trigger to test this diary.")
                 .font(.footnote)
         }
+    }
+}
+
+
+private struct ClinicianReportPreview: View {
+    let store: LocalStore
+    @State private var includeNotes = false
+    @State private var days = 7
+
+    var body: some View {
+        let report = DiaryReport.text(meals: store.meals, symptoms: store.symptoms,
+            checkIns: store.checkIns, asOf: Date(), days: days,
+            calendar: .autoupdatingCurrent, includeNotes: includeNotes)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Picker("Report period", selection: $days) {
+                    Text("7 days").tag(7)
+                    Text("30 days").tag(30)
+                }.pickerStyle(.segmented)
+                Toggle("Include personal notes", isOn: $includeNotes)
+                Text("Sharing sends a copy outside Eating Kat. The recipient or selected app may retain it.")
+                    .font(.footnote)
+                ShareLink(item: report) {
+                    Label("Share report", systemImage: "square.and.arrow.up")
+                }
+                Text(report).font(.body).textSelection(.enabled)
+            }.padding()
+        }.navigationTitle("Diary report")
     }
 }

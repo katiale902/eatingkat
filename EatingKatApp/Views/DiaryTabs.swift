@@ -431,6 +431,51 @@ private struct SymptomEntryForm: View {
 private struct MealSymptomInsights: View {
     let store: LocalStore
     var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            TimelineView(.periodic(from: .now, by: 60)) { timeline in
+                let observations = store.meals.map { meal in
+                    MealFollowUp.status(for: meal, symptoms: store.symptoms,
+                                        checkIns: store.checkIns, asOf: timeline.date)
+                }
+                DiaryCard {
+                    Text("Meal follow-up coverage")
+                } content: {
+                    Text("Recorded observations during the 24 hours after each meal. These are not allergy risks or evidence that a food is safe.")
+                        .font(.footnote)
+                    Text("Symptoms reported: \(observations.filter { $0 == .reportedSymptom }.count)")
+                    Text("Explicitly symptom-free: \(observations.filter { $0 == .explicitlySymptomFree }.count)")
+                    Text("Unknown or incomplete: \(observations.filter { $0 == .unknown }.count)")
+                    if store.meals.isEmpty {
+                        Text("Log a meal to see its follow-up.")
+                    }
+                    ForEach(store.meals) { meal in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(meal.consumedAt, format: .dateTime.month().day().hour().minute())
+                                .font(.subheadline.weight(.semibold))
+                            Text(meal.ingredients.map(\.name).joined(separator: " · "))
+                            Text(followUpLabel(MealFollowUp.status(for: meal, symptoms: store.symptoms,
+                                checkIns: store.checkIns, asOf: timeline.date)))
+                                .font(.footnote)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                    Text("A symptom may follow multiple meals. Missing observations are not symptom-free periods.")
+                        .font(.footnote)
+                }
+            }
+            precedingMeals
+        }
+    }
+
+    private func followUpLabel(_ status: MealFollowUpStatus) -> String {
+        switch status {
+        case .reportedSymptom: return "Symptoms reported"
+        case .explicitlySymptomFree: return "Explicitly symptom-free"
+        case .unknown: return "Unknown or incomplete"
+        }
+    }
+
+    private var precedingMeals: some View {
         DiaryCard {
             Text("Meals before symptoms")
         } content: {

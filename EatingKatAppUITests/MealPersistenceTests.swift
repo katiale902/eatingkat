@@ -13,6 +13,7 @@ final class MealPersistenceTests: XCTestCase {
             "-AppleLocale", "en_US"
         ]
         app.launch()
+        completeWelcomeIfNeeded(in: app)
 
         selectTab("Meals", in: app)
         XCTAssertTrue(app.staticTexts["No meals logged yet."].exists)
@@ -49,6 +50,7 @@ final class MealPersistenceTests: XCTestCase {
 
         app.terminate()
         app.launch()
+        completeWelcomeIfNeeded(in: app)
         selectTab("Meals", in: app)
         assertSavedMeal(in: app)
         assertEstimates(in: app)
@@ -60,11 +62,23 @@ final class MealPersistenceTests: XCTestCase {
 
         app.terminate()
         app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Meals"].waitForExistence(timeout: 10), app.debugDescription)
         selectTab("Meals", in: app)
         XCTAssertTrue(app.staticTexts["No meals logged yet."].waitForExistence(timeout: 10))
         XCTAssertFalse(element("meal-log-entry", in: app).exists)
         selectTab("Nutrition", in: app)
         XCTAssertTrue(app.staticTexts["Log a meal to see estimates."].waitForExistence(timeout: 10))
+    }
+
+    private func completeWelcomeIfNeeded(in app: XCUIApplication) {
+        let welcome = app.buttons["welcome-continue"]
+        let meals = app.tabBars.buttons["Meals"]
+        let either = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            welcome.exists || meals.exists
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [either], timeout: 15), .completed)
+        if welcome.exists { tap(welcome) }
+        XCTAssertTrue(meals.waitForExistence(timeout: 10))
     }
 
     private func assertSavedMeal(in app: XCUIApplication) {

@@ -84,8 +84,7 @@ final class MealPersistenceTests: XCTestCase {
         selectTab("Symptoms", in: app)
         tap(app.buttons["log-symptom"])
         tap(app.buttons["Save symptom"])
-        XCTAssertTrue(app.otherElements["symptom-entry"].waitForExistence(timeout: 10)
-            || app.staticTexts["Stomach pain"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Stomach pain"].waitForExistence(timeout: 10))
 
         selectTab("Today", in: app)
         tap(app.buttons["erase-diary"])

@@ -1,3 +1,4 @@
+import AVFoundation
 import EatingKatCore
 import EatingKatUI
 import SwiftUI
@@ -18,6 +19,7 @@ struct MealEntryForm: View {
     @State private var preview: UIImage?
     @State private var photoFailed = false
     @State private var candidate = ""
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var voice = EnglishMealSpeechRecorder()
 
     var body: some View {
@@ -64,15 +66,16 @@ struct MealEntryForm: View {
                             .foregroundStyle(.secondary)
                     }
                     Button {
-                        if voice.isRecording { voice.stop() }
+                        if voice.isRecording || voice.isStarting { voice.stop() }
                         else { Task { await voice.start() } }
                     } label: {
-                        Label(voice.isRecording ? "Stop recording" : "Start English dictation",
+                        Label(voice.isStarting ? "Cancel microphone setup" : (voice.isRecording ? "Stop recording" : "Start English dictation"),
                               systemImage: voice.isRecording ? "stop.circle" : "mic")
                     }
                     .accessibilityIdentifier("meal-voice-toggle")
                     TextField("Review or edit what you said", text: $voice.transcript, axis: .vertical)
                         .lineLimit(2...5)
+                        .disabled(voice.isRecording || voice.isStarting)
                         .accessibilityIdentifier("meal-voice-transcript")
                     Text("The transcript is a temporary draft. To log the meal, add each food under Ingredients and confirm it. Audio is not saved. Dictation is available only when on-device English recognition is supported.")
                         .font(.footnote)
@@ -153,6 +156,12 @@ struct MealEntryForm: View {
         }
         .tint(EatingKatTheme.accentText)
         .onDisappear { voice.stop() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { voice.stop() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { _ in
+            voice.stop()
+        }
     }
 }
 

@@ -1,0 +1,3 @@
+# Voice lifecycle hardening
+
+Prevent overlapping permission requests, invalidate pending starts on stop/dismissal/background, track installed tap and active session, reject invalid audio format, stop on audio interruption, and cap each recording at 60 seconds. English on-device recognition only; manual entry remains available. Editing disabled during recording. Stop retains the latest partial transcript but may lose final words because cancellation is immediate; finalization and append behavior need follow-up. Physical iPhone permission, interruption, audio route, background and repeated-tap tests are required. No audio persistence or new dependencies.

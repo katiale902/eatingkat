@@ -151,4 +151,40 @@ final class LocalStore {
         catch { symptomContext.rollback(); throw error }
         symptoms.removeAll { $0.id == id }
     }
+
+    /// Erases both local diary stores. Persisted deletions are verified before
+    /// updating the visible snapshots. If a save fails, the error is surfaced
+    /// and the user must retry rather than seeing a false success.
+    func eraseDiary() throws {
+        let storedMeals = try context.fetch(FetchDescriptor<StoredMeal>())
+        let storedSymptoms = try symptomContext.fetch(FetchDescriptor<StoredSymptom>())
+        for meal in storedMeals { context.delete(meal) }
+        for symptom in storedSymptoms { symptomContext.delete(symptom) }
+
+        // These are separate SwiftData databases, not one atomic transaction.
+        // Save both, then fetch again. If one save fails, retain the visible
+        // state until the user can retry and explain the partial-delete risk.
+        do {
+            try context.save()
+            try symptomContext.save()
+        } catch {
+            context.rollback()
+            symptomContext.rollback()
+            throw error
+        }
+        let remainingMeals = try context.fetch(FetchDescriptor<StoredMeal>())
+        let remainingSymptoms = try symptomContext.fetch(FetchDescriptor<StoredSymptom>())
+        guard remainingMeals.isEmpty && remainingSymptoms.isEmpty else {
+            throw DiaryErasureError.recordsRemain
+        }
+        meals = []
+        symptoms = []
+    }
+
+    enum DiaryErasureError: LocalizedError {
+        case recordsRemain
+        var errorDescription: String? {
+            "Some diary records may still be present. Please try again."
+        }
+    }
 }

@@ -20,6 +20,9 @@ struct DiaryTabs: View {
     @State private var mealToDelete: MealEntry?
     @State private var isConfirmingDelete = false
     @State private var deleteFailed = false
+    @State private var isConfirmingErase = false
+    @State private var eraseFailed = false
+    @State private var erased = false
 
     private let catalog = try? FoodDataCentralCatalog.bundled()
 
@@ -56,6 +59,30 @@ struct DiaryTabs: View {
             .tag(Tab.insights)
         }
         .tint(EatingKatTheme.accentText)
+        .confirmationDialog("Erase your entire diary?", isPresented: $isConfirmingErase, titleVisibility: .visible) {
+            Button("Erase all meals and symptoms", role: .destructive) {
+                do {
+                    try store.eraseDiary()
+                    displayName = ""
+                    erased = true
+                } catch {
+                    eraseFailed = true
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This permanently removes all meals, symptom entries and their nutrition and timeline views from this device, and clears your nickname. This cannot be undone.")
+        }
+        .alert("Diary erase incomplete", isPresented: $eraseFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Some records may remain if one local database could not be saved. Review the diary and try again.")
+        }
+        .alert("Diary erased", isPresented: $erased) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Your meals, symptoms and nickname have been cleared from this device.")
+        }
         .sheet(isPresented: $isLoggingMeal) {
             MealEntryForm(catalog: catalog, onSave: store.save)
         }
@@ -196,6 +223,14 @@ struct DiaryTabs: View {
                     .buttonStyle(DiaryButtonStyle(.secondary))
             }
             Text("Your nickname is stored in local app preferences. You can change or clear it anytime.")
+                .font(.footnote)
+            Divider()
+            Button("Erase my diary", role: .destructive) {
+                isConfirmingErase = true
+            }
+            .buttonStyle(DiaryButtonStyle(.secondary))
+            .accessibilityIdentifier("erase-diary")
+            Text("Permanently delete all saved meals and symptoms, and clear your nickname. This cannot be undone.")
                 .font(.footnote)
 
             Button("View meals") {

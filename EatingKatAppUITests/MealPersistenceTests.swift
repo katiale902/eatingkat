@@ -81,6 +81,20 @@ final class MealPersistenceTests: XCTestCase {
         app.launch()
         completeWelcomeIfNeeded(in: app)
 
+        selectTab("Meals", in: app)
+        tap(app.buttons["Log meal"])
+        tap(app.buttons["Add ingredient"])
+        let search = app.searchFields.firstMatch
+        tap(search)
+        search.typeText("fictional erase test")
+        tap(app.buttons["Enter ingredient manually"])
+        let name = app.textFields["Ingredient name"]
+        tap(name)
+        name.typeText("Synthetic erase test food")
+        tap(app.buttons["Confirm ingredient"])
+        tap(app.buttons["Save meal"])
+        XCTAssertTrue(element("meal-log-entry", in: app).waitForExistence(timeout: 10))
+
         selectTab("Symptoms", in: app)
         tap(app.buttons["log-symptom"])
         tap(app.buttons["Save symptom"])
@@ -88,8 +102,16 @@ final class MealPersistenceTests: XCTestCase {
 
         selectTab("Today", in: app)
         tap(app.buttons["erase-diary"])
+        tap(app.buttons["Cancel"])
+        selectTab("Meals", in: app)
+        XCTAssertTrue(element("meal-log-entry", in: app).waitForExistence(timeout: 10))
+        selectTab("Symptoms", in: app)
+        XCTAssertTrue(app.staticTexts["Stomach pain"].waitForExistence(timeout: 10))
+        selectTab("Today", in: app)
+        tap(app.buttons["erase-diary"])
         tap(app.buttons["Erase all meals and symptoms"])
-        if app.alerts["Diary erased"].exists { tap(app.alerts.buttons["OK"]) }
+        XCTAssertTrue(app.alerts["Diary erased"].waitForExistence(timeout: 10))
+        tap(app.alerts.buttons["OK"])
 
         selectTab("Symptoms", in: app)
         XCTAssertTrue(app.staticTexts["No symptoms recorded yet."].waitForExistence(timeout: 10))

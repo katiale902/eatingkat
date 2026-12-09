@@ -68,7 +68,8 @@ final class LocalStore {
         }
         #endif
 
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication])
+        try protectDiaryFiles(in: directory)
         var attributes = URLResourceValues()
         attributes.isExcludedFromBackup = true
         try directory.setResourceValues(attributes)
@@ -87,7 +88,23 @@ final class LocalStore {
             url: directory.appendingPathComponent("symptoms.store"), cloudKitDatabase: .none
         )
         let symptomContainer = try ModelContainer(for: symptomSchema, configurations: [symptomConfiguration])
+        try protectDiaryFiles(in: directory)
         return try LocalStore(container: container, symptomContainer: symptomContainer)
+    }
+
+    /// Apply the iOS protection class to existing stores and SQLite sidecars.
+    /// The directory also supplies the protection default for newly created files.
+    private static func protectDiaryFiles(in directory: URL) throws {
+        let manager = FileManager.default
+        let protection: [FileAttributeKey: Any] = [
+            .protectionKey: FileProtectionType.completeUntilFirstUserAuthentication
+        ]
+        try manager.setAttributes(protection, ofItemAtPath: directory.path)
+        for url in try manager.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey]) {
+            let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+            guard values.isRegularFile == true, values.isSymbolicLink != true else { continue }
+            try manager.setAttributes(protection, ofItemAtPath: url.path)
+        }
     }
 
     private init(container: ModelContainer, symptomContainer: ModelContainer) throws {

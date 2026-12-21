@@ -18,6 +18,7 @@ struct MealEntryForm: View {
     @State private var photoItem: PhotosPickerItem?
     @State private var preview: UIImage?
     @State private var photoFailed = false
+    @State private var photoResultItem: PhotosPickerItem?
     @State private var candidate = ""
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var voice = EnglishMealSpeechRecorder()
@@ -33,17 +34,26 @@ struct MealEntryForm: View {
                     PhotosPicker(selection: $photoItem, matching: .images, photoLibrary: .shared()) {
                         Label("Choose meal photo", systemImage: "photo")
                     }
-                    if let preview {
+                    if photoItem != nil && photoResultItem != photoItem {
+                        VStack(alignment: .leading, spacing: 8) {
+                            RoundedRectangle(cornerRadius: 12)
+                                .fill(Color.secondary.opacity(0.12))
+                                .frame(height: 160)
+                                .overlay {
+                                    Image(systemName: "photo")
+                                        .font(.title)
+                                        .foregroundStyle(.secondary)
+                                }
+                                .accessibilityHidden(true)
+                            ProgressView("Opening photo…")
+                                .accessibilityIdentifier("meal-photo-loading")
+                        }
+                    } else if let preview, photoItem != nil {
                         Image(uiImage: preview)
                             .resizable()
                             .scaledToFit()
                             .frame(maxHeight: 220)
                             .accessibilityLabel("Selected meal photo")
-                        Button("Remove photo", role: .destructive) {
-                            photoItem = nil
-                            self.preview = nil
-                            candidate = ""
-                        }
                         TextField("Food you can identify", text: $candidate)
                         Button("Confirm visible food") {
                             if let suggestion = FoodSuggestion(label: candidate) {
@@ -53,8 +63,19 @@ struct MealEntryForm: View {
                         }
                         .disabled(FoodSuggestion(label: candidate) == nil)
                     }
-                    if photoFailed {
+                    if photoItem != nil && photoResultItem == photoItem && photoFailed {
                         Text("Could not open this photo. You can still log your meal manually.")
+                            .accessibilityIdentifier("meal-photo-error")
+                    }
+                    if photoItem != nil {
+                        Button("Remove photo", role: .destructive) {
+                            photoItem = nil
+                            photoResultItem = nil
+                            self.preview = nil
+                            photoFailed = false
+                            candidate = ""
+                        }
+                        .accessibilityIdentifier("meal-photo-remove")
                     }
                     Text("Photo review is manual for now. Photos are not saved in the diary or sent to an Eating Kat server. Hidden ingredients and allergens cannot be determined from an image.")
                         .font(.footnote)
@@ -106,6 +127,8 @@ struct MealEntryForm: View {
             }
             .task(id: photoItem) {
                 let selected = photoItem
+                guard !Task.isCancelled else { return }
+                photoResultItem = nil
                 preview = nil
                 photoFailed = false
                 candidate = ""
@@ -119,13 +142,20 @@ struct MealEntryForm: View {
                             kCGImageSourceCreateThumbnailWithTransform: true,
                             kCGImageSourceThumbnailMaxPixelSize: 1024
                           ] as CFDictionary) else {
-                        if !Task.isCancelled && photoItem == selected { photoFailed = true }
+                        if !Task.isCancelled && photoItem == selected {
+                            photoFailed = true
+                            photoResultItem = selected
+                        }
                         return
                     }
                     guard !Task.isCancelled, photoItem == selected else { return }
                     preview = UIImage(cgImage: image)
+                    photoResultItem = selected
                 } catch {
-                    if !Task.isCancelled && photoItem == selected { photoFailed = true }
+                    if !Task.isCancelled && photoItem == selected {
+                        photoFailed = true
+                        photoResultItem = selected
+                    }
                 }
             }
             .scrollContentBackground(.hidden)

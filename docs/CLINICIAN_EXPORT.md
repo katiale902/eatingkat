@@ -1,0 +1,3 @@
+# Clinician diary export
+
+User-initiated plain-text preview and native ShareLink, seven or thirty local calendar days including today. Includes confirmed ingredient names, symptom onset and self-rated severity, explicit symptom-free intervals. Notes opt-in, no nickname, email, UUIDs, audio or photos. No app-managed export file or server. Selected share destinations may retain or transmit sensitive data. No diagnosis, nutrition totals or portions in this first version. Verify navigation, preview/share consistency, accessibility, date boundaries and physical-device sharing before release. Synthetic test only.

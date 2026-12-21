@@ -127,6 +127,37 @@ final class MealPersistenceTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["No meals logged yet."].waitForExistence(timeout: 10))
     }
 
+
+    // Run only on a disposable simulator using a unique synthetic diary.
+    func testLargeTextNavigationAndMealEntryAccessibility() throws {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-eatingKatUITestStore", UUID().uuidString,
+            "-AppleLanguages", "(en)",
+            "-AppleLocale", "en_US",
+            "-preferredDisplayName", "Test Reader",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"
+        ]
+        app.launch()
+        completeWelcomeIfNeeded(in: app)
+
+        for tab in ["Today", "Meals", "Symptoms", "Nutrition", "Insights"] {
+            XCTAssertTrue(app.tabBars.buttons[tab].waitForExistence(timeout: 10), "Missing tab: \(tab)")
+            selectTab(tab, in: app)
+            XCTAssertTrue(app.tabBars.buttons[tab].isSelected, "Navigation did not select \(tab)")
+            try app.performAccessibilityAudit()
+        }
+
+        selectTab("Meals", in: app)
+        XCTAssertTrue(app.staticTexts["No meals logged yet."].waitForExistence(timeout: 10))
+        tap(app.buttons["Log meal"])
+        XCTAssertTrue(app.navigationBars["Log meal"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Save meal"].isEnabled, "Empty meal must not be saved")
+        try app.performAccessibilityAudit()
+        tap(app.buttons["Cancel"])
+        XCTAssertTrue(app.staticTexts["No meals logged yet."].waitForExistence(timeout: 10))
+    }
+
     private func completeWelcomeIfNeeded(in app: XCUIApplication) {
         let welcome = app.buttons["welcome-continue"]
         let meals = app.tabBars.buttons["Meals"]

@@ -214,6 +214,7 @@ struct DiaryTabs: View {
                 Text(DiaryGreeting.message(name: displayName, hour: Calendar.autoupdatingCurrent.component(.hour, from: context.date)))
             }
         } content: {
+            LocalSupportReference()
             if let url = Bundle.main.url(forResource: "eating-kat-master", withExtension: "png"),
                let logo = UIImage(contentsOfFile: url.path) {
                 Image(uiImage: logo)
@@ -515,6 +516,32 @@ private struct MealSymptomInsights: View {
             }
             Text("Unrecorded meals and symptoms are unknown. Do not deliberately eat a suspected trigger to test this diary.")
                 .font(.footnote)
+        }
+    }
+}
+
+// Local-only support reference; no access to diary, tasks, storage, or network.
+private struct LocalSupportReference: View {
+    @State private var category = "technical"
+    @State private var packet = ""
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Prepare a support reference. No personal records are included or sent.")
+                .font(.footnote)
+            Picker("Category", selection: $category) {
+                Text("Technical issue").tag("technical")
+                Text("Feedback").tag("feedback")
+            }
+            .onChange(of: category) { _, _ in packet = "" }
+            Button("Prepare reference") {
+                let id = UUID().uuidString.lowercased()
+                packet = "{\"version\":1,\"project\":\"eatingkat\",\"id\":\"\(id)\",\"category\":\"\(category)\"}"
+            }
+            if !packet.isEmpty {
+                Text(packet).font(.caption.monospaced()).textSelection(.enabled)
+                Text("Copy or share only if you choose. It has not been submitted.").font(.footnote)
+                ShareLink(item: packet) { Label("Share reference", systemImage: "square.and.arrow.up") }
+            }
         }
     }
 }

@@ -115,3 +115,6 @@ The percentages for future progress tracking will come from explicit milestone e
 ## License
 
 No license has been chosen yet. Please do not assume the repository is open source.
+
+## Optional support reference
+Today can generate a category-only support draft for voluntary sharing. It reads no meals, symptoms, health records, nickname or photos; there is no automatic network submission. The owner can import the reviewed JSON into GhostOffice manually.

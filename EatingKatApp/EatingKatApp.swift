@@ -54,17 +54,9 @@ private struct WelcomeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                if let url = Bundle.main.url(forResource: "eating-kat-master", withExtension: "png"),
-                   let logo = UIImage(contentsOfFile: url.path) {
-                    Image(uiImage: logo)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxWidth: 300)
-                        .frame(maxWidth: .infinity)
-                        .accessibilityHidden(true)
-                }
+                DiaryMascot(maxWidth: 300)
                 Text("Welcome to Eating Kat")
-                    .font(.largeTitle.bold())
+                    .font(.system(.largeTitle, design: .rounded, weight: .bold))
                     .accessibilityAddTraits(.isHeader)
                 Text("A little more understanding, one meal at a time.")
                 Text("What should we call you?")
@@ -92,5 +84,39 @@ private struct WelcomeView: View {
         .background(EatingKatTheme.cream.ignoresSafeArea())
         .foregroundStyle(EatingKatTheme.ink)
         .onAppear { draftName = displayName }
+    }
+}
+
+
+struct DiaryMascot: View {
+    let maxWidth: CGFloat
+
+    private static let image = Bundle.main.url(forResource: "eating-kat-master", withExtension: "png")
+        .flatMap { UIImage(contentsOfFile: $0.path) }
+
+    var body: some View {
+        if let image = Self.image {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFit()
+                .mask {
+                    LinearGradient(stops: fade(inset: 0.10), startPoint: .leading, endPoint: .trailing)
+                        .mask {
+                            LinearGradient(stops: fade(inset: 0.08), startPoint: .top, endPoint: .bottom)
+                        }
+                }
+                .frame(maxWidth: maxWidth)
+                .frame(maxWidth: .infinity)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private func fade(inset: CGFloat) -> [Gradient.Stop] {
+        [
+            .init(color: .clear, location: 0),
+            .init(color: .black, location: inset),
+            .init(color: .black, location: 1 - inset),
+            .init(color: .clear, location: 1)
+        ]
     }
 }

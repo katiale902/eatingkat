@@ -1,7 +1,6 @@
 import EatingKatCore
 import EatingKatUI
 import SwiftUI
-import UIKit
 
 struct DiaryTabs: View {
     private enum Tab: Hashable {
@@ -12,11 +11,20 @@ struct DiaryTabs: View {
         case insights
     }
 
+    private enum CheckInForm: String, Identifiable {
+        case symptom
+        case symptomFree
+
+        var id: String { rawValue }
+    }
+
     let store: LocalStore
 
     @AppStorage("preferredDisplayName") private var displayName = ""
     @State private var selectedTab: Tab = .today
     @State private var isLoggingMeal = false
+    @State private var isChoosingCheckIn = false
+    @State private var checkInForm: CheckInForm?
     @State private var mealToDelete: MealEntry?
     @State private var isConfirmingDelete = false
     @State private var deleteFailed = false
@@ -41,7 +49,7 @@ struct DiaryTabs: View {
             .tag(Tab.meals)
 
             screen("Symptoms") {
-                SymptomDiaryView(store: store)
+                SymptomDiaryView(store: store) { isChoosingCheckIn = true }
             }
             .tabItem { Label("Symptoms", systemImage: "waveform.path.ecg") }
             .tag(Tab.symptoms)
@@ -59,32 +67,24 @@ struct DiaryTabs: View {
             .tag(Tab.insights)
         }
         .tint(EatingKatTheme.accentText)
-        .confirmationDialog("Erase your entire diary?", isPresented: $isConfirmingErase, titleVisibility: .visible) {
-            Button("Erase all meals and symptoms", role: .destructive) {
-                do {
-                    try store.eraseDiary()
-                    displayName = ""
-                    erased = true
-                } catch {
-                    eraseFailed = true
-                }
-            }
+        .confirmationDialog("How are you feeling?", isPresented: $isChoosingCheckIn, titleVisibility: .visible) {
+            Button("Log symptom") { checkInForm = .symptom }
+                .accessibilityIdentifier("log-symptom")
+            Button("Record symptom-free period") { checkInForm = .symptomFree }
+                .accessibilityIdentifier("log-check-in")
             Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("This permanently removes all meals, symptom entries, check-ins and their nutrition and timeline views from this device, and clears your nickname. This cannot be undone.")
         }
-        .alert("Diary erase incomplete", isPresented: $eraseFailed) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Some records may remain if one local database could not be saved. Review the diary and try again.")
-        }
-        .alert("Diary erased", isPresented: $erased) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Your meals, symptoms, check-ins and nickname have been cleared from this device.")
+        .sheet(item: $checkInForm) { form in
+            switch form {
+            case .symptom: SymptomEntryForm(onSave: store.save)
+            case .symptomFree: SymptomFreeForm(onSave: store.saveCheckIn)
+            }
         }
         .sheet(isPresented: $isLoggingMeal) {
-            MealEntryForm(catalog: catalog, onSave: store.save)
+            MealEntryForm(catalog: catalog) { meal in
+                try store.save(meal)
+                selectedTab = .meals
+            }
         }
         .confirmationDialog("Delete this meal?", isPresented: $isConfirmingDelete, titleVisibility: .visible, presenting: mealToDelete) { meal in
             Button("Delete meal", role: .destructive) {
@@ -106,33 +106,34 @@ struct DiaryTabs: View {
     }
 
     private var mealLog: some View {
-        DiaryCard {
-            Text("Meal log")
-        } content: {
-            if store.meals.isEmpty {
-                Text("No meals logged yet.")
-            } else {
-                ForEach(store.meals) { meal in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(meal.consumedAt, format: .dateTime.month().day().hour().minute())
-                            .font(.subheadline.weight(.semibold))
-                        Text(meal.ingredients.map(\.name).joined(separator: " · "))
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("meal-log-entry")
-
-                    Button("Delete meal", role: .destructive) {
-                        mealToDelete = meal
-                        isConfirmingDelete = true
-                    }
-                    .buttonStyle(DiaryButtonStyle(.secondary))
-                    .accessibilityIdentifier("delete-meal")
-                }
-            }
-
+        VStack(alignment: .leading, spacing: 16) {
             Button("Log meal") { isLoggingMeal = true }
                 .buttonStyle(DiaryButtonStyle())
 
+            DiaryCard {
+                Text("Meal log")
+            } content: {
+                if store.meals.isEmpty {
+                    Text("No meals logged yet.")
+                } else {
+                    ForEach(store.meals) { meal in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(meal.consumedAt, format: .dateTime.month().day().hour().minute())
+                                .font(.subheadline.weight(.semibold))
+                            Text(meal.ingredients.map(\.name).joined(separator: " · "))
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("meal-log-entry")
+
+                        Button("Delete meal", role: .destructive) {
+                            mealToDelete = meal
+                            isConfirmingDelete = true
+                        }
+                        .buttonStyle(DiaryButtonStyle(.secondary))
+                        .accessibilityIdentifier("delete-meal")
+                    }
+                }
+            }
         }
     }
 
@@ -172,8 +173,12 @@ struct DiaryTabs: View {
                 } content: {
                     if catalog == nil {
                         Text("Nutrition estimates are unavailable.")
+                        Button("View meal log") { selectedTab = .meals }
+                            .buttonStyle(DiaryButtonStyle(.secondary))
                     } else {
                         Text("Log a meal to see estimates.")
+                        Button("Log meal") { isLoggingMeal = true }
+                            .buttonStyle(DiaryButtonStyle())
                     }
                 }
             }
@@ -209,47 +214,93 @@ struct DiaryTabs: View {
     }
 
     private var today: some View {
-        DiaryCard {
-            TimelineView(.periodic(from: .now, by: 60)) { context in
-                Text(DiaryGreeting.message(name: displayName, hour: Calendar.autoupdatingCurrent.component(.hour, from: context.date)))
-            }
-        } content: {
-            if let url = Bundle.main.url(forResource: "eating-kat-master", withExtension: "png"),
-               let logo = UIImage(contentsOfFile: url.path) {
-                Image(uiImage: logo)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: 360)
-                    .frame(maxWidth: .infinity)
-                    .accessibilityHidden(true)
-            }
-
-            Text("A food diary for noticing how you feel.")
-            TextField("Preferred name (optional)", text: $displayName)
-                .textContentType(.nickname)
-                .accessibilityIdentifier("preferred-name")
-                .onChange(of: displayName) { _, value in
-                    if value.count > 60 { displayName = String(value.prefix(60)) }
+        VStack(alignment: .leading, spacing: 16) {
+            DiaryCard {
+                TimelineView(.periodic(from: .now, by: 60)) { context in
+                    Text(DiaryGreeting.message(name: displayName, hour: Calendar.autoupdatingCurrent.component(.hour, from: context.date)))
                 }
-            if !displayName.isEmpty {
-                Button("Remove preferred name") { displayName = "" }
+            } content: {
+                DiaryMascot(maxWidth: 360)
+                Text("A food diary for noticing how you feel.")
+                Button("Log meal") { isLoggingMeal = true }
+                    .buttonStyle(DiaryButtonStyle())
+                Button("Check in") { isChoosingCheckIn = true }
                     .buttonStyle(DiaryButtonStyle(.secondary))
             }
-            Text("Your nickname is stored in local app preferences. You can change or clear it anytime.")
-                .font(.footnote)
-            Divider()
-            Button("Erase my diary", role: .destructive) {
-                isConfirmingErase = true
-            }
-            .buttonStyle(DiaryButtonStyle(.secondary))
-            .accessibilityIdentifier("erase-diary")
-            Text("Permanently delete all saved meals, symptoms and check-ins, and clear your nickname. This cannot be undone.")
-                .font(.footnote)
 
-            Button("View meals") {
-                selectedTab = .meals
+            DiaryCard {
+                Text("Your diary")
+            } content: {
+                Button("View meals") { selectedTab = .meals }
+                    .buttonStyle(DiaryButtonStyle(.secondary))
+                NavigationLink {
+                    diarySettings
+                } label: {
+                    Text("Diary settings")
+                        .frame(minHeight: 44)
+                }
+                .accessibilityIdentifier("diary-settings")
             }
-            .buttonStyle(DiaryButtonStyle())
+        }
+    }
+
+    private var diarySettings: some View {
+        ScrollView {
+            DiaryCard {
+                Text("Diary on this device")
+            } content: {
+                Text("Preferred name (optional)").font(.headline)
+                TextField("Preferred name (optional)", text: $displayName)
+                    .textContentType(.nickname)
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("preferred-name")
+                    .onChange(of: displayName) { _, value in
+                        if value.count > 60 { displayName = String(value.prefix(60)) }
+                    }
+                if !displayName.isEmpty {
+                    Button("Remove preferred name") { displayName = "" }
+                        .buttonStyle(DiaryButtonStyle(.secondary))
+                }
+                Text("Your nickname is stored in local app preferences. You can change or clear it anytime.")
+                    .font(.footnote)
+                Divider()
+                Button("Erase my diary", role: .destructive) {
+                    isConfirmingErase = true
+                }
+                .buttonStyle(DiaryButtonStyle(.secondary))
+                .accessibilityIdentifier("erase-diary")
+                Text("Permanently delete all saved meals, symptoms and check-ins, and clear your nickname. This cannot be undone.")
+                    .font(.footnote)
+            }
+            .frame(maxWidth: 560)
+            .padding(20)
+            .frame(maxWidth: .infinity)
+        }
+        .background(EatingKatTheme.cream.ignoresSafeArea())
+        .navigationTitle("Diary settings")
+        .confirmationDialog("Erase your entire diary?", isPresented: $isConfirmingErase, titleVisibility: .visible) {
+            Button("Erase all meals and symptoms", role: .destructive) {
+                do {
+                    try store.eraseDiary()
+                    displayName = ""
+                    erased = true
+                } catch {
+                    eraseFailed = true
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This permanently removes all meals, symptom entries, check-ins and their nutrition and timeline views from this device, and clears your nickname. This cannot be undone.")
+        }
+        .alert("Diary erase incomplete", isPresented: $eraseFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Some records may remain if one local database could not be saved. Review the diary and try again.")
+        }
+        .alert("Diary erased", isPresented: $erased) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Your meals, symptoms, check-ins and nickname have been cleared from this device.")
         }
     }
 
@@ -276,8 +327,7 @@ struct DiaryTabs: View {
 
 private struct SymptomDiaryView: View {
     let store: LocalStore
-    @State private var showingForm = false
-    @State private var showingCheckIn = false
+    let onCheckIn: () -> Void
     @State private var checkInToDelete: SymptomFreeCheckIn?
     @State private var confirmingCheckInDeletion = false
     @State private var checkInDeleteFailed = false
@@ -289,17 +339,13 @@ private struct SymptomDiaryView: View {
         DiaryCard {
             Text("How are you feeling?")
         } content: {
-            Button("Log symptom") { showingForm = true }
+            Button("Check in", action: onCheckIn)
                 .buttonStyle(DiaryButtonStyle())
-                .accessibilityIdentifier("log-symptom")
-            Button("Record symptom-free period") { showingCheckIn = true }
-                .buttonStyle(DiaryButtonStyle(.secondary))
-                .accessibilityIdentifier("log-check-in")
             ForEach(Array(store.checkIns.enumerated()), id: \.offset) { _, entry in
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Symptom-free period").fontWeight(.semibold)
-                    Text(entry.start, format: .dateTime.month().day().hour().minute())
-                    Text(entry.end, format: .dateTime.month().day().hour().minute())
+                    Text("From \(entry.start.formatted(.dateTime.month().day().hour().minute()))")
+                    Text("Until \(entry.end.formatted(.dateTime.month().day().hour().minute()))")
                     Button("Delete check-in", role: .destructive) {
                         checkInToDelete = entry
                         confirmingCheckInDeletion = true
@@ -322,11 +368,9 @@ private struct SymptomDiaryView: View {
                 }
                 .accessibilityIdentifier("symptom-entry")
             }
-            Text("If you have trouble breathing, throat swelling or faintness, seek emergency help immediately. This diary is not a diagnosis.")
-                .font(.footnote)
-        }
-        .sheet(isPresented: $showingCheckIn) {
-            SymptomFreeForm(onSave: store.saveCheckIn)
+            DiaryNotice(.urgent) {
+                Text("If you have trouble breathing, throat swelling or faintness, seek emergency help immediately. This diary is not a diagnosis.")
+            }
         }
         .confirmationDialog("Delete this check-in?", isPresented: $confirmingCheckInDeletion, presenting: checkInToDelete) { entry in
             Button("Delete check-in", role: .destructive) {
@@ -336,9 +380,6 @@ private struct SymptomDiaryView: View {
         }
         .alert("Could not delete check-in", isPresented: $checkInDeleteFailed) {
             Button("OK", role: .cancel) {}
-        }
-        .sheet(isPresented: $showingForm) {
-            SymptomEntryForm(onSave: store.save)
         }
         .confirmationDialog("Delete this symptom?", isPresented: $confirmingDeletion, presenting: pendingDeletion) { symptom in
             Button("Delete symptom", role: .destructive) {
@@ -367,8 +408,17 @@ private struct SymptomFreeForm: View {
                 DatePicker("Until", selection: $end, in: ...Date())
                 Text("Choose an elapsed period of up to 25 hours. This is a personal observation, not a medical finding.")
                     .font(.footnote)
+                if end <= start || end.timeIntervalSince(start) > 25 * 3600 {
+                    DiaryNotice(.warning) {
+                        Text("Set the end after the start and choose a period no longer than 25 hours.")
+                    }
+                }
             }
+            .scrollContentBackground(.hidden)
+            .background(EatingKatTheme.cream.ignoresSafeArea())
+            .tint(EatingKatTheme.accentText)
             .navigationTitle("Symptom-free check-in")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -419,7 +469,11 @@ private struct SymptomEntryForm: View {
                 Text("Severity is your own description, not a medical assessment. Seek emergency help for breathing difficulty, throat swelling or faintness.")
                     .font(.footnote)
             }
+            .scrollContentBackground(.hidden)
+            .background(EatingKatTheme.cream.ignoresSafeArea())
+            .tint(EatingKatTheme.accentText)
             .navigationTitle("Log symptom")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

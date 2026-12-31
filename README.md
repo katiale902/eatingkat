@@ -20,6 +20,10 @@ With a copy of the repository, open [prototype/index.html](prototype/index.html)
 
 Entries stay in memory and reset on reload. Use fictional entries. The prototype has zero external dependencies, no data upload and no persistent browser storage.
 
+## SwiftUI visual and accessibility review
+
+Use the original [UI quality checklist](docs/SWIFTUI_QUALITY.md) for device sizes, typography, navigation, loading and failure states. A proposed XCTest checks all five tabs and the empty meal form at accessibility-size text on a disposable simulator with a synthetic diary. This test has not been run in Xcode; do not treat it as release verification.
+
 ## iPhone simulator
 
 Open `EatingKat.xcodeproj` in Xcode, select the shared **EatingKat** scheme and an iPhone simulator, then run. The target uses the local Swift package, the approved artwork, and the iOS 17 deployment minimum. Today opens first, and its **View meals** button leads to the Meals tab.

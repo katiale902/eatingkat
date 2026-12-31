@@ -14,7 +14,7 @@ description: Apply project-specific DESIGN.md and UI/UX Pro Max principles to ne
 
 ## Reviewed upstream references
 
-- [UI/UX Pro Max instructions at reviewed revision](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/blob/435d25c34b0667df8b62fd31f18866adf9fd948a/src/ui-ux-pro-max/SKILL.md). Optional external source, not vendored or automatically installed.
+- [UI/UX Pro Max instructions at reviewed revision](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/blob/a3cceff753ff78e86908584bf1c36e4fbfb4365b/src/ui-ux-pro-max/SKILL.md). Optional external source, not vendored or automatically installed.
 - [Awesome DESIGN.md](https://github.com/VoltAgent/awesome-design-md): reference catalog for documenting design decisions. Use general design principles only; do not import a third-party brand or imitate an existing proprietary interface.
 - This local skill is original, self-contained agent guidance. It does not bundle the upstream searchable datasets, scripts, or third-party DESIGN.md files.
 

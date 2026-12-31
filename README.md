@@ -10,6 +10,10 @@ Eating Kat is a privacy-first iOS food and symptom companion. Photograph a meal,
 
 > Status: The foundation branch contains an iPhone SwiftUI target with Today, Meals, and Nutrition, plus a synthetic browser prototype for design review. The native app saves meals on the iPhone and displays offline nutrition estimates. Camera capture is planned.
 
+**Want to help?** [Review SwiftUI testing or the browser prototype](https://github.com/katiale902/eatingkat/issues/27). Use fictional diary entries only; feedback on usability and accessibility is welcome.
+
+[More projects by Katia](https://github.com/katiale902)
+
 ## Review the browser prototype
 
 With a copy of the repository, open [prototype/index.html](prototype/index.html) in a modern browser or run `python3 -m http.server 8000 --bind 127.0.0.1` from the repository root and visit `http://127.0.0.1:8000/prototype/`. GitHub displays the source file.

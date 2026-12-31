@@ -20,6 +20,9 @@ With a copy of the repository, open [prototype/index.html](prototype/index.html)
 
 Entries stay in memory and reset on reload. Use fictional entries. The prototype has zero external dependencies, no data upload and no persistent browser storage.
 
+## Meal photo loading
+
+Optional photo review now displays a static placeholder and labeled native progress only while a real selected photo is being opened. Removing or replacing the photo keeps stale completions from taking over. The loader never delays manual meal entry, saves a photo or uploads it to the app's server. On iOS, verify select, replace, remove while loading, invalid selection, manual ingredient entry, VoiceOver, and Reduce Motion. Native build/simulator verification pending.
 ## SwiftUI visual and accessibility review
 
 Use the original [UI quality checklist](docs/SWIFTUI_QUALITY.md) for device sizes, typography, navigation, loading and failure states. A proposed XCTest checks all five tabs and the empty meal form at accessibility-size text on a disposable simulator with a synthetic diary. This test has not been run in Xcode; do not treat it as release verification.

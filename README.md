@@ -123,3 +123,7 @@ The percentages for future progress tracking will come from explicit milestone e
 ## License
 
 No license has been chosen yet. Please do not assume the repository is open source.
+
+## Design standard
+
+See [DESIGN.md](DESIGN.md) for the project-specific visual contract and [portfolio UI/UX workflow](.agents/skills/portfolio-ui-ux/SKILL.md) for interface changes and review.
